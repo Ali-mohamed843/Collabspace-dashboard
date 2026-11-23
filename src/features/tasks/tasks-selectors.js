@@ -42,11 +42,15 @@ const toTaskCard = (task, today) => {
   }
 }
 
+const byPriorityThenDue = (a, b) =>
+  a.priority.rank - b.priority.rank || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999')
+
 export const getKanbanCards = (kanban) => {
   const today = todayKey()
   return Object.values(kanban?.columns ?? {})
     .flatMap((column) => column.tasks ?? [])
     .map((task) => toTaskCard(task, today))
+    .toSorted(byPriorityThenDue)
 }
 
 export const toAssigneeOptions = (projectTeams) => {
@@ -61,19 +65,16 @@ export const toAssigneeOptions = (projectTeams) => {
 
 export function getTaskBoard(cards, { query, priority, mineOnly }, { userId, moves }) {
   const needle = query.trim().toLowerCase()
-  const visible = cards
-    .map((card) => (moves.has(card.id) ? { ...card, statusKey: moves.get(card.id) } : card))
-    .filter(
-      (card) =>
-        (priority === 'all' || card.priorityValue === priority) &&
-        (!mineOnly || card.assigneeId === userId) &&
-        (needle === '' || card.searchText.includes(needle)),
-    )
-    .toSorted(
-      (a, b) =>
-        a.priority.rank - b.priority.rank ||
-        (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'),
-    )
+  const visible = []
+  for (const card of cards) {
+    if (
+      (priority === 'all' || card.priorityValue === priority) &&
+      (!mineOnly || card.assigneeId === userId) &&
+      (needle === '' || card.searchText.includes(needle))
+    ) {
+      visible.push(moves.has(card.id) ? { ...card, statusKey: moves.get(card.id) } : card)
+    }
+  }
   const byStatus = groupBy(visible, (card) => card.statusKey)
 
   return {

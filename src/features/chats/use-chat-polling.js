@@ -8,9 +8,14 @@ export function useChatPolling(active) {
 
   useEffect(() => {
     if (!active) return undefined
-    const timer = setInterval(() => {
+    const refresh = () => {
       if (document.visibilityState === 'visible' && state === 'idle') revalidate()
-    }, POLL_MS)
-    return () => clearInterval(timer)
+    }
+    const timer = setInterval(refresh, POLL_MS)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
   }, [active, revalidate, state])
 }

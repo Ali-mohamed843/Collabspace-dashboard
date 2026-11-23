@@ -19,10 +19,21 @@ export function NotificationsMenu() {
 
   useEffect(() => {
     load(ROUTES.notifications)
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') load(ROUTES.notifications)
-    }, POLL_MS)
-    return () => clearInterval(timer)
+    let lastLoad = Date.now()
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return
+      lastLoad = Date.now()
+      load(ROUTES.notifications)
+    }
+    const refreshIfStale = () => {
+      if (Date.now() - lastLoad >= POLL_MS) refresh()
+    }
+    const timer = setInterval(refresh, POLL_MS)
+    document.addEventListener('visibilitychange', refreshIfStale)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshIfStale)
+    }
   }, [load])
 
   const act = (fields) => actions.submit(fields, { method: 'post', action: ROUTES.notifications })

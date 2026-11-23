@@ -13,6 +13,7 @@ export const toChatRooms = (projectsPayload, unreadCounts, activeId) =>
   pageItems(projectsPayload).map((project, index) => ({
     id: String(project.id),
     title: project.name,
+    searchText: String(project.name ?? '').toLowerCase(),
     subtitle: (project.teams ?? []).map((team) => team.name).join(', ') || 'Project chat',
     avatar: toProjectAvatar(project),
     unread: String(project.id) === activeId ? 0 : (unreadCounts[index] ?? 0),
@@ -20,7 +21,7 @@ export const toChatRooms = (projectsPayload, unreadCounts, activeId) =>
 
 export const filterChatRooms = (rooms, { query }) => {
   const needle = query.trim().toLowerCase()
-  return needle === '' ? rooms : rooms.filter((room) => room.title.toLowerCase().includes(needle))
+  return needle === '' ? rooms : rooms.filter((room) => room.searchText.includes(needle))
 }
 
 const toAttachment = (attachment) =>

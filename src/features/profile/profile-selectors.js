@@ -30,15 +30,16 @@ const describeActivity = (activity) => activity.description ?? activity.action ?
 
 export function getProfileView({ user, tasks, files, report, activity }) {
   const taskRows = (tasks?.data ?? []).map(toTaskRow).toSorted(byDueDate)
+  const todo = []
+  const done = []
+  for (const task of taskRows) (task.status.apiValue === 'Completed' ? done : todo).push(task)
   const now = nowIso()
 
   return {
     header: {
       user,
       joinedAt: user.createdAt,
-      completedTasks:
-        report?.tasks?.completed ??
-        taskRows.filter((task) => task.status.apiValue === 'Completed').length,
+      completedTasks: report?.tasks?.completed ?? done.length,
       productivity: report?.productivity ?? null,
     },
     overview: {
@@ -61,10 +62,7 @@ export function getProfileView({ user, tasks, files, report, activity }) {
         when: formatRelative(item.created_at, now),
       })),
     },
-    lists: {
-      todo: taskRows.filter((task) => task.status.apiValue !== 'Completed'),
-      done: taskRows.filter((task) => task.status.apiValue === 'Completed'),
-    },
+    lists: { todo, done },
     files: pageItems(files).map((file) =>
       toFileRow(file, { canDelete: file.uploaded_by_id === user.id }),
     ),
