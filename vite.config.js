@@ -49,9 +49,14 @@ function contentSecurityPolicy(apiOrigin) {
     "font-src 'self'",
     `img-src 'self' data: ${apiOrigin}`,
     `connect-src 'self' ${apiOrigin}`,
+    "media-src 'self'",
+    "manifest-src 'self'",
+    "worker-src 'none'",
+    "frame-src 'none'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
+    'upgrade-insecure-requests',
   ].join('; ')
 
   return {

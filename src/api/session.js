@@ -48,6 +48,24 @@ export const saveToken = (token, remember) => {
   }
 }
 
+const holdsPerTabToken = () => {
+  try {
+    return memoryToken !== null && window.sessionStorage.getItem(TOKEN_KEY) === memoryToken
+  } catch {
+    return false
+  }
+}
+
+const forgetOnOtherTabChange = (event) => {
+  if (event.storageArea !== window.localStorage) return
+  if (event.key !== TOKEN_KEY && event.key !== null) return
+  if (event.newValue === memoryToken || holdsPerTabToken()) return
+  memoryToken = null
+  cachedUser = null
+}
+
+window.addEventListener('storage', forgetOnOtherTabChange)
+
 export const getCachedUser = () => cachedUser
 
 export const cacheUser = (user) => {

@@ -3,7 +3,7 @@ export const ROUTES = {
   dashboard: '/dashboard',
   dashboardOverview: (projectId) => `/dashboard/overview/${encodeURIComponent(projectId)}`,
   projects: '/projects',
-  project: (projectId) => `/projects/${projectId}`,
+  project: (projectId) => `/projects/${encodeURIComponent(projectId)}`,
   tasks: '/tasks',
   projectBoard: (projectId) => `/tasks?project=${encodeURIComponent(projectId)}`,
   chats: '/chats',
