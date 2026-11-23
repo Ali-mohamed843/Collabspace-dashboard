@@ -1,0 +1,43 @@
+import { Link } from 'react-router'
+import { CalendarDays, Video } from 'lucide-react'
+import { ROUTES } from '@/app/routes'
+import { AvatarStack, Card, CardHeader, TextLink, buttonStyles } from '@/components/ui'
+import { formatShortDate, formatTime } from '@/lib/format'
+
+export function UpcomingMeetingsCard({ meetings }) {
+  return (
+    <Card>
+      <CardHeader
+        title="Upcoming meetings"
+        action={<TextLink to={ROUTES.meetings}>View all</TextLink>}
+      />
+      <ul className="flex flex-col gap-3">
+        {meetings.map((meeting) => (
+          <li key={meeting.id} className="rounded-control border border-gray-100 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="truncate text-sm font-medium text-gray-900">{meeting.title}</p>
+              <span className="flex shrink-0 items-center gap-1 text-xs text-gray-500">
+                <CalendarDays className="size-3.5" aria-hidden="true" />
+                {formatShortDate(meeting.startsAt)}
+              </span>
+            </div>
+            <div className="mt-2.5 flex items-center justify-between gap-2">
+              <AvatarStack users={meeting.attendees} />
+              <span className="text-xs text-gray-500">
+                {formatTime(meeting.startsAt)} – {formatTime(meeting.endsAt)}
+              </span>
+              <Link
+                to={ROUTES.meeting(meeting.id)}
+                aria-label={`Join ${meeting.title}`}
+                title={`Join ${meeting.title}`}
+                className={buttonStyles({ variant: 'secondary', size: 'icon' })}
+              >
+                <Video className="size-5" aria-hidden="true" />
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}

@@ -1,0 +1,105 @@
+@import '@fontsource-variable/inter/wght.css';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #1570ef;
+  --color-brand-600: #155eef;
+  --color-brand-700: #1849a9;
+  --color-brand-800: #194185;
+  --color-brand-900: #102a56;
+
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f2f4f7;
+  --color-gray-200: #eaecf0;
+  --color-gray-300: #d0d5dd;
+  --color-gray-400: #98a2b3;
+  --color-gray-500: #667085;
+  --color-gray-600: #475467;
+  --color-gray-700: #344054;
+  --color-gray-800: #1d2939;
+  --color-gray-900: #101828;
+
+  --color-success-50: #ecfdf3;
+  --color-success-500: #12b76a;
+  --color-success-700: #027a48;
+  --color-warning-50: #fffaeb;
+  --color-warning-500: #f79009;
+  --color-warning-700: #b54708;
+  --color-danger-50: #fef3f2;
+  --color-danger-500: #f04438;
+  --color-danger-700: #b42318;
+  --color-purple-50: #f4f3ff;
+  --color-purple-500: #7a5af8;
+  --color-purple-700: #5925dc;
+  --color-pink-50: #fdf2fa;
+  --color-pink-500: #ee46bc;
+  --color-pink-700: #c11574;
+
+  --text-2xs: 0.625rem;
+  --text-2xs--line-height: 0.875rem;
+
+  --color-surface: #ffffff;
+  --color-canvas: #f7f8fa;
+
+  --container-app: 90rem;
+
+  --radius-card: 1rem;
+  --radius-control: 0.625rem;
+
+  --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.04), 0 1px 3px 0 rgb(16 24 40 / 0.06);
+  --shadow-popover: 0 12px 16px -4px rgb(16 24 40 / 0.08), 0 4px 6px -2px rgb(16 24 40 / 0.03);
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility grid-cols-calendar {
+  grid-template-columns: 3.5rem repeat(5, minmax(0, 1fr));
+}
+
+@utility h-calendar-hour {
+  height: 5rem;
+}
+
+@utility grid-cols-chat {
+  grid-template-columns: 22rem minmax(0, 1fr);
+}
+
+@utility h-chat {
+  height: max(28rem, calc(100dvh - 10.5rem));
+
+  @media (width >= 48rem) {
+    height: max(28rem, calc(100dvh - 7rem));
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-gray-900);
+    background-color: var(--color-canvas);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+}
