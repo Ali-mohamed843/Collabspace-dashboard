@@ -1,97 +1,54 @@
-import { NOW, TODAY } from '@/data/calendar'
-import { getProject } from '@/data/projects'
-import { CURRENT_USER_ID, getCurrentUser, getUser } from '@/data/users'
-import { CHATS } from '@/features/chats/chats-data'
-import { formatShortDate, formatTime, pluralize } from '@/lib/format'
+import { pageItems, toFileTone, toPerson } from '@/api/mappers'
+import { todayKey } from '@/lib/dates'
+import { formatBytes, formatShortDate, formatTime } from '@/lib/format'
 
-const ANY = 'all'
-
-const CHAT_KINDS = [
-  { value: ANY, label: 'All' },
-  { value: 'direct', label: 'Direct' },
-  { value: 'project', label: 'Projects' },
-]
-
-const toMessage = (raw) => ({
-  id: raw.id,
-  text: raw.text,
-  sentAt: raw.sentAt,
-  mine: raw.authorId === CURRENT_USER_ID,
-  author: getUser(raw.authorId),
-})
-
-function describeChat(chat) {
-  if (chat.kind === 'direct') {
-    const user = getUser(chat.userId)
-    return { title: user.name, subtitle: user.role, avatar: user }
-  }
-  const project = getProject(chat.projectId)
-  return {
-    title: `${project.name} team`,
-    subtitle: pluralize(project.memberIds.length, 'member'),
-    avatar: { id: project.id, name: project.name, tone: 'brand' },
-  }
-}
-
-const CHAT_VIEWS = CHATS.map((chat) => ({
-  id: chat.id,
-  kind: chat.kind,
-  unread: chat.unread,
-  ...describeChat(chat),
-  messages: chat.messages.map(toMessage),
-}))
-
-const CHAT_VIEWS_BY_ID = new Map(CHAT_VIEWS.map((chat) => [chat.id, chat]))
+export const getDefaultChatFilters = () => ({ query: '' })
 
 export const formatChatTimestamp = (sentAt) =>
-  sentAt.startsWith(TODAY) ? formatTime(sentAt) : formatShortDate(sentAt)
+  sentAt.slice(0, 10) === todayKey() ? formatTime(sentAt) : formatShortDate(sentAt)
 
-export const getChatKinds = () => CHAT_KINDS
+const toProjectAvatar = (project) => ({ id: `p-${project.id}`, name: project.name, tone: 'brand' })
 
-export const getDefaultChatFilters = () => ({ query: '', kind: ANY })
+export const toChatRooms = (projectsPayload, unreadCounts, activeId) =>
+  pageItems(projectsPayload).map((project, index) => ({
+    id: String(project.id),
+    title: project.name,
+    subtitle: (project.teams ?? []).map((team) => team.name).join(', ') || 'Project chat',
+    avatar: toProjectAvatar(project),
+    unread: String(project.id) === activeId ? 0 : (unreadCounts[index] ?? 0),
+  }))
 
-export function getChatList({ query, kind }, sentByChat) {
+export const filterChatRooms = (rooms, { query }) => {
   const needle = query.trim().toLowerCase()
-
-  return CHAT_VIEWS.map((chat) => {
-    const last = sentByChat[chat.id]?.at(-1) ?? chat.messages.at(-1)
-    return {
-      id: chat.id,
-      kind: chat.kind,
-      title: chat.title,
-      avatar: chat.avatar,
-      unread: chat.unread,
-      preview: last.mine ? `You: ${last.text}` : last.text,
-      lastAt: last.sentAt,
-    }
-  })
-    .filter(
-      (chat) =>
-        (kind === ANY || chat.kind === kind) &&
-        (needle === '' || `${chat.title} ${chat.preview}`.toLowerCase().includes(needle)),
-    )
-    .toSorted((a, b) => b.lastAt.localeCompare(a.lastAt))
+  return needle === '' ? rooms : rooms.filter((room) => room.title.toLowerCase().includes(needle))
 }
 
-export function getChatThread(chatId, sent = []) {
-  const chat = CHAT_VIEWS_BY_ID.get(chatId)
-  if (!chat) return null
-  return {
-    id: chat.id,
-    title: chat.title,
-    subtitle: chat.subtitle,
-    avatar: chat.avatar,
-    isGroup: chat.kind === 'project',
-    messages: [...chat.messages, ...sent],
-  }
-}
+const toAttachment = (attachment) =>
+  attachment
+    ? {
+        id: attachment.id,
+        name: attachment.name ?? attachment.file_name ?? 'Attachment',
+        tone: toFileTone(attachment.mime_type),
+        meta: attachment.file_size_formatted ?? formatBytes(attachment.file_size),
+      }
+    : null
 
-export function createOutgoingMessage(text) {
-  return {
-    id: crypto.randomUUID(),
-    text,
-    sentAt: NOW,
-    mine: true,
-    author: getCurrentUser(),
-  }
-}
+const toMessage = (raw, userId) => ({
+  id: raw.id,
+  text: raw.message ?? '',
+  sentAt: raw.created_at,
+  edited: Boolean(raw.is_edited),
+  mine: raw.sender?.id === userId,
+  author: raw.sender ? toPerson(raw.sender) : { id: 0, name: 'Unknown', tone: 'neutral' },
+  parent: raw.parent
+    ? { id: raw.parent.id, text: raw.parent.message ?? '', author: raw.parent.sender_name ?? '' }
+    : null,
+  attachment: toAttachment(raw.attachment),
+})
+
+export const toThread = (room, messagesPayload, userId) => ({
+  ...room,
+  messages: pageItems(messagesPayload)
+    .map((raw) => toMessage(raw, userId))
+    .toSorted((a, b) => a.sentAt.localeCompare(b.sentAt) || a.id - b.id),
+})

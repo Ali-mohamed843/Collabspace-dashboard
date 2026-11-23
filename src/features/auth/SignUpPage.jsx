@@ -1,18 +1,23 @@
-import { useNavigate } from 'react-router'
+import { useState } from 'react'
 import { Mail, UserRound } from 'lucide-react'
 import { ROUTES } from '@/app/routes'
 import { Button, Checkbox, TextField } from '@/components/ui'
 import { SIGN_UP_RULES } from '@/features/auth/auth-validation'
 import { AuthCard } from '@/features/auth/components/AuthCard'
 import { AuthFooterLink } from '@/features/auth/components/AuthFooterLink'
+import { FormAlert } from '@/components/ui/FormAlert'
 import { GoogleButton } from '@/features/auth/components/GoogleButton'
 import { OrDivider } from '@/features/auth/components/OrDivider'
 import { PasswordField } from '@/features/auth/components/PasswordField'
 import { useAuthForm } from '@/features/auth/use-auth-form'
+import { useAuthSubmit } from '@/features/auth/use-auth-submit'
 
 export function SignUpPage() {
-  const navigate = useNavigate()
-  const { field, handleSubmit } = useAuthForm(SIGN_UP_RULES)
+  const [remember, setRemember] = useState(true)
+  const { send, result, pending } = useAuthSubmit()
+  const { field, handleSubmit } = useAuthForm(SIGN_UP_RULES, {
+    serverErrors: result?.fieldErrors,
+  })
 
   return (
     <AuthCard
@@ -24,13 +29,14 @@ export function SignUpPage() {
         </AuthFooterLink>
       }
     >
-      <GoogleButton label="Sign up with Google" />
+      <GoogleButton label="Sign up with Google" remember={remember} />
       <OrDivider />
       <form
         noValidate
-        onSubmit={handleSubmit(() => navigate(ROUTES.dashboard, { replace: true }))}
+        onSubmit={handleSubmit((values) => send({ ...values, remember }))}
         className="flex flex-col gap-4"
       >
+        <FormAlert>{result?.formError}</FormAlert>
         <TextField
           label="Full name"
           icon={UserRound}
@@ -47,9 +53,14 @@ export function SignUpPage() {
           {...field('email')}
         />
         <PasswordField autoComplete="new-password" {...field('password')} />
-        <Checkbox name="remember" label="Remember me" defaultChecked />
-        <Button type="submit" className="w-full">
-          Sign up
+        <Checkbox
+          name="remember"
+          label="Remember me"
+          checked={remember}
+          onChange={(event) => setRemember(event.target.checked)}
+        />
+        <Button type="submit" className="w-full" disabled={pending}>
+          {pending ? 'Creating account…' : 'Sign up'}
         </Button>
       </form>
     </AuthCard>

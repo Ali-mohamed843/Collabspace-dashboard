@@ -1,29 +1,29 @@
 import { ROUTES } from '@/app/routes'
-import { Badge, Card, CardHeader, ProgressBar, TextLink } from '@/components/ui'
-import { formatShortDate, formatPercent } from '@/lib/format'
+import { Badge, Card, CardHeader, TextLink } from '@/components/ui'
+import { CardEmptyText } from '@/features/dashboard/components/CardEmptyText'
+import { formatShortDate } from '@/lib/format'
 
 export function MyTasksCard({ tasks }) {
   return (
     <Card>
       <CardHeader title="My Tasks" action={<TextLink to={ROUTES.tasks}>View all</TextLink>} />
+      {tasks.length === 0 ? <CardEmptyText>No open tasks assigned to you.</CardEmptyText> : null}
       <ul className="flex flex-col gap-3">
         {tasks.map((task) => (
           <li key={task.id} className="rounded-control border border-gray-100 p-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-gray-900">{task.title}</p>
-                <p className="text-xs text-gray-500">
-                  {task.projectName} · Due {formatShortDate(task.dueDate)}
+                <p className="truncate text-xs text-gray-500">
+                  {task.projectName} ·{' '}
+                  {task.dueDate ? `Due ${formatShortDate(task.dueDate)}` : 'No due date'}
                 </p>
               </div>
               <Badge tone={task.priority.tone}>{task.priority.label}</Badge>
             </div>
-            <div className="mt-2.5 flex items-center gap-2">
-              <ProgressBar value={task.progress} label={`${task.title} progress`} />
-              <span className="w-9 text-right text-xs text-gray-500">
-                {formatPercent(task.progress)}
-              </span>
-            </div>
+            <Badge tone={task.status.tone} className="mt-2.5">
+              {task.status.label}
+            </Badge>
           </li>
         ))}
       </ul>

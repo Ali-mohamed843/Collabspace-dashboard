@@ -13,6 +13,8 @@ const FEATURES = [
   'reports',
   'profile',
   'ask-ai',
+  'teams',
+  'admin',
 ]
 
 const otherFeatures = (feature) => ({
@@ -25,6 +27,11 @@ const dataAccess = {
   message: 'Read data through the feature *-selectors.js file.',
 }
 
+const apiAccess = {
+  group: ['@/api/*'],
+  message: 'Call the API from *-actions.js, *-loaders.js or *-selectors.js, never from components.',
+}
+
 const restrictImports = (patterns) => ({
   'no-restricted-imports': ['error', { patterns }],
 })
@@ -32,10 +39,14 @@ const restrictImports = (patterns) => ({
 const featureBoundaries = (feature) => [
   {
     files: [`src/features/${feature}/**/*.{js,jsx}`],
-    rules: restrictImports([otherFeatures(feature), dataAccess]),
+    rules: restrictImports([otherFeatures(feature), dataAccess, apiAccess]),
   },
   {
-    files: [`src/features/${feature}/*-selectors.js`],
+    files: [
+      `src/features/${feature}/*-selectors.js`,
+      `src/features/${feature}/*-actions.js`,
+      `src/features/${feature}/*-loaders.js`,
+    ],
     rules: restrictImports([otherFeatures(feature)]),
   },
 ]
@@ -75,6 +86,7 @@ export default [
     files: ['src/components/**/*.{js,jsx}'],
     rules: restrictImports([
       { group: ['@/features/**'], message: 'Shared components must not depend on features.' },
+      apiAccess,
     ]),
   },
   ...FEATURES.flatMap(featureBoundaries),

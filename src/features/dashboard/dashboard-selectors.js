@@ -1,110 +1,120 @@
-import { getRecentFileRows } from '@/data/files'
-import { getUpcomingMeetings } from '@/data/meetings'
-import { getProject, getProjects } from '@/data/projects'
-import { PRIORITY } from '@/data/priority'
 import {
-  getProjectTasks,
-  getTaskProgress,
-  getTasks,
-  getTasksByAssignee,
-  isCompleted,
-} from '@/data/tasks'
-import { CURRENT_USER_ID, getUser, getUsers } from '@/data/users'
-import { OVERVIEW_MONTHS, OVERVIEW_SERIES, STAT_TRENDS } from '@/features/dashboard/dashboard-data'
-import { countWhere } from '@/lib/collections'
+  isSafeExternalUrl,
+  toDateKey,
+  toDateTime,
+  toFileRow,
+  toMonthlySeries,
+  toPerson,
+  toRatio,
+} from '@/api/mappers'
+import { TASK_STATUS, priorityOf, taskStatusOf } from '@/data/enums'
+import { formatPercent, pluralize } from '@/lib/format'
 
 const ALL_PROJECTS = 'all'
-const isActiveWork = (task) => task.status === 'in-progress' || task.status === 'in-review'
+const MY_TASKS_LIMIT = 4
+const NO_DUE_DATE = '9999-12-31'
 
-export function getStatCards() {
-  const tasks = getTasks()
-  const completed = countWhere(tasks, isCompleted)
+const shareOfTotal = (count, total) =>
+  `${formatPercent(total ? count / total : 0)} of ${pluralize(total, 'task')}`
+
+function getStatCards({ tasks }) {
+  const inProgress = tasks.in_progress + tasks.in_review
 
   return [
     {
       id: 'pending',
       label: 'Pending Tasks',
-      value: countWhere(tasks, (task) => task.status === 'todo'),
+      value: tasks.pending,
       tone: 'warning',
-      trend: STAT_TRENDS.pending,
+      caption: shareOfTotal(tasks.pending, tasks.total),
     },
     {
       id: 'in-progress',
       label: 'In Progress',
-      value: countWhere(tasks, isActiveWork),
+      value: inProgress,
       tone: 'brand',
-      trend: STAT_TRENDS.inProgress,
+      caption: shareOfTotal(inProgress, tasks.total),
     },
     {
       id: 'completed',
       label: 'Completed',
-      value: completed,
+      value: tasks.completed,
       tone: 'success',
-      trend: STAT_TRENDS.completed,
+      caption: shareOfTotal(tasks.completed, tasks.total),
     },
     {
       id: 'rate',
       label: 'Completion Rate',
-      ratio: completed / tasks.length,
+      ratio: toRatio(tasks.completion_rate),
       tone: 'brand',
-      trend: STAT_TRENDS.rate,
+      caption: `${tasks.completed} of ${pluralize(tasks.total, 'task')} done`,
     },
   ]
 }
 
-export function getOverviewFilterOptions() {
-  const projectOptions = Object.keys(OVERVIEW_SERIES)
-    .filter((key) => key !== ALL_PROJECTS)
-    .map((projectId) => ({ value: projectId, label: getProject(projectId).name }))
-  return [{ value: ALL_PROJECTS, label: 'All Projects' }, ...projectOptions]
-}
+const getOverview = (dashboard) => ({
+  allValue: ALL_PROJECTS,
+  allSeries: toMonthlySeries(dashboard.project_overview?.data ?? [], 'completed_tasks'),
+  options: [
+    { value: ALL_PROJECTS, label: 'All Projects' },
+    ...dashboard.active_projects.items.map((project) => ({
+      value: String(project.id),
+      label: project.name,
+    })),
+  ],
+})
 
-export const getDefaultOverviewFilter = () => ALL_PROJECTS
+export const getProjectOverviewSeries = (projectOverview) =>
+  toMonthlySeries(projectOverview?.chart?.data ?? [], 'completed_tasks')
 
-export function getOverviewSeries(projectId) {
-  return { labels: OVERVIEW_MONTHS, values: OVERVIEW_SERIES[projectId] ?? OVERVIEW_SERIES.all }
-}
+const toActiveProject = (project) => ({
+  id: project.id,
+  name: project.name,
+  progress: {
+    ratio: toRatio(project.progress),
+    completed: project.tasks_completed,
+    total: project.tasks_total,
+  },
+})
 
-export function getActiveProjects() {
-  return getProjects()
-    .filter((project) => project.status === 'active')
-    .map((project) => ({
-      id: project.id,
-      name: project.name,
-      progress: getTaskProgress(getProjectTasks(project.id)),
-    }))
-}
+const toMyTask = (task) => ({
+  id: task.id,
+  title: task.name,
+  projectName: task.project?.name ?? 'No project',
+  dueDate: toDateKey(task.due_date),
+  priority: priorityOf(task.priority),
+  status: taskStatusOf(task.status),
+})
 
-export const getRecentFiles = (limit = 4) => getRecentFileRows(limit)
+const getMyOpenTasks = (page) =>
+  (page?.data ?? [])
+    .map(toMyTask)
+    .filter((task) => task.status !== TASK_STATUS.completed)
+    .toSorted((a, b) => (a.dueDate ?? NO_DUE_DATE).localeCompare(b.dueDate ?? NO_DUE_DATE))
+    .slice(0, MY_TASKS_LIMIT)
 
-export function getMyOpenTasks(limit = 4) {
-  return getTasks()
-    .filter((task) => !isCompleted(task) && task.assigneeIds.includes(CURRENT_USER_ID))
-    .toSorted((a, b) => a.dueDate.localeCompare(b.dueDate))
-    .slice(0, limit)
-    .map((task) => ({
-      id: task.id,
-      title: task.title,
-      projectName: getProject(task.projectId).name,
-      dueDate: task.dueDate,
-      progress: task.progress,
-      priority: PRIORITY[task.priority],
-    }))
-}
+const toTeamRow = (team) => ({
+  id: team.id,
+  name: team.name,
+  membersCount: team.members_count,
+  projectsCount: team.projects_count,
+})
 
-export function getTeamProgress(limit = 6) {
-  return [...getTasksByAssignee()]
-    .map(([userId, tasks]) => ({ user: getUser(userId), progress: getTaskProgress(tasks) }))
-    .toSorted((a, b) => b.progress.total - a.progress.total)
-    .slice(0, limit)
-}
+const toMeetingRow = (meeting) => ({
+  id: meeting.id,
+  title: meeting.title,
+  startsAt: toDateTime(meeting.date, meeting.start_time),
+  endsAt: toDateTime(meeting.date, meeting.end_time),
+  attendees: (meeting.participants ?? []).map(toPerson),
+  joinUrl: isSafeExternalUrl(meeting.meeting_link) ? meeting.meeting_link : null,
+})
 
-export function getMeetingRows(limit = 3) {
-  return getUpcomingMeetings(limit).map((meeting) => ({
-    id: meeting.id,
-    title: meeting.title,
-    startsAt: meeting.startsAt,
-    endsAt: meeting.endsAt,
-    attendees: getUsers(meeting.attendeeIds),
-  }))
-}
+export const getDashboardView = (dashboard, myTasks) => ({
+  stats: getStatCards(dashboard.overview),
+  overview: getOverview(dashboard),
+  activeProjects: dashboard.active_projects.items.map(toActiveProject),
+  recentFiles: dashboard.recent_files.items.map(toFileRow),
+  myTasks: getMyOpenTasks(myTasks),
+  teams: dashboard.teams.items.map(toTeamRow),
+  meetings: dashboard.upcoming_meetings.items.map(toMeetingRow),
+})

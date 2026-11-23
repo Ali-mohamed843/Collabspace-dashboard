@@ -1,5 +1,5 @@
-import { Download, FileText } from 'lucide-react'
-import { IconButton } from '@/components/ui/IconButton'
+import { FileText } from 'lucide-react'
+import { FileActions } from '@/components/ui/FileActions'
 import { SOFT_TONES } from '@/components/ui/tones'
 import { cx } from '@/lib/classes'
 import { formatShortDate } from '@/lib/format'
@@ -18,10 +18,10 @@ export function FileCard({ file }) {
       <div className="min-w-0 flex-1">
         <h3 className="truncate text-sm font-medium text-gray-900">{file.name}</h3>
         <p className="text-xs text-gray-500">
-          By {file.uploader} · {formatShortDate(file.uploadedAt)}
+          {file.meta ?? `By ${file.uploader} · ${formatShortDate(file.uploadedAt)}`}
         </p>
       </div>
-      <IconButton label={`Download ${file.name}`} icon={Download} />
+      <FileActions file={file} canDelete={file.canDelete} />
     </article>
   )
 }

@@ -3,7 +3,7 @@ import { ROUTES } from '@/app/routes'
 import { Avatar } from '@/components/ui'
 import { cx } from '@/lib/classes'
 
-export function ChatListItem({ chat, active, timestamp }) {
+export function ChatListItem({ chat, active }) {
   return (
     <Link
       to={ROUTES.chat(chat.id)}
@@ -15,19 +15,17 @@ export function ChatListItem({ chat, active, timestamp }) {
     >
       <Avatar user={chat.avatar} size="md" />
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="truncate text-sm font-semibold text-gray-900">{chat.title}</p>
-          <span className="shrink-0 text-xs text-gray-400">{timestamp}</span>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <p className="truncate text-xs text-gray-500">{chat.preview}</p>
-          {chat.unread > 0 ? (
-            <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-brand-500 px-1.5 text-2xs font-semibold text-white">
-              {chat.unread}
-            </span>
-          ) : null}
-        </div>
+        <p className="truncate text-sm font-semibold text-gray-900">{chat.title}</p>
+        <p className="truncate text-xs text-gray-500">{chat.subtitle}</p>
       </div>
+      {chat.unread > 0 ? (
+        <span
+          className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-brand-500 px-1.5 text-2xs font-semibold text-white"
+          aria-label={`${chat.unread} unread`}
+        >
+          {chat.unread}
+        </span>
+      ) : null}
     </Link>
   )
 }

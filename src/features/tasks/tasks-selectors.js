@@ -1,63 +1,79 @@
-import { isOverdue } from '@/data/calendar'
-import { PRIORITY } from '@/data/priority'
-import { getProject, getProjects } from '@/data/projects'
-import { TASK_STATUS, getTasks, isCompleted } from '@/data/tasks'
-import { CURRENT_USER_ID, getUsers } from '@/data/users'
+import { pageItems, toDateKey, toPerson } from '@/api/mappers'
+import { PRIORITY, TASK_STATUS, optionsOf, priorityOf, taskStatusKeyOf } from '@/data/enums'
 import { groupBy } from '@/lib/collections'
+import { todayKey } from '@/lib/dates'
 
-const ANY = 'all'
+export const readTaskFilters = (searchParams) => ({
+  projectId: searchParams.get('project') ?? '',
+})
 
-const TASK_CARDS = getTasks()
-  .toSorted(
-    (a, b) =>
-      PRIORITY[a.priority].rank - PRIORITY[b.priority].rank || a.dueDate.localeCompare(b.dueDate),
-  )
-  .map((task) => {
-    const projectName = getProject(task.projectId).name
-    return {
-      id: task.id,
-      title: task.title,
-      statusKey: task.status,
-      projectId: task.projectId,
-      projectName,
-      priorityKey: task.priority,
-      priority: PRIORITY[task.priority],
-      progress: task.progress,
-      dueDate: task.dueDate,
-      overdue: !isCompleted(task) && isOverdue(task.dueDate),
-      assignees: getUsers(task.assigneeIds),
-      mine: task.assigneeIds.includes(CURRENT_USER_ID),
-      searchText: `${task.title} ${projectName}`.toLowerCase(),
-    }
-  })
-
-export const getDefaultTaskFilters = () => ({
-  query: '',
-  project: ANY,
-  priority: ANY,
-  mineOnly: false,
+export const getTaskFormOptions = () => ({
+  status: optionsOf(TASK_STATUS),
+  priority: optionsOf(PRIORITY),
 })
 
 export const getTaskFilterOptions = () => ({
-  project: [
-    { value: ANY, label: 'All projects' },
-    ...getProjects().map((project) => ({ value: project.id, label: project.name })),
-  ],
-  priority: [
-    { value: ANY, label: 'All priorities' },
-    ...Object.entries(PRIORITY).map(([value, { label }]) => ({ value, label })),
-  ],
+  priority: [{ value: 'all', label: 'All priorities' }, ...optionsOf(PRIORITY)],
 })
 
-export function getTaskBoard({ query, project, priority, mineOnly }) {
+export const getDefaultTaskFilters = () => ({ query: '', priority: 'all', mineOnly: false })
+
+export const toProjectOptions = (payload) =>
+  pageItems(payload).map((project) => ({ value: String(project.id), label: project.name }))
+
+const toTaskCard = (task, today) => {
+  const statusKey = taskStatusKeyOf(task.status)
+  const dueDate = toDateKey(task.due_date)
+  const priority = priorityOf(task.priority)
+  return {
+    id: task.id,
+    title: task.name,
+    description: task.description ?? '',
+    statusKey,
+    statusValue: TASK_STATUS[statusKey]?.apiValue ?? 'Pending',
+    priority,
+    priorityValue: priority.apiValue,
+    dueDate,
+    overdue: statusKey !== 'completed' && dueDate !== null && dueDate < today,
+    assigneeId: task.assignee?.id ?? null,
+    assignees: task.assignee ? [toPerson(task.assignee)] : [],
+    attachments: task.attachments_count ?? 0,
+    searchText: `${task.name} ${task.description ?? ''} ${task.assignee?.name ?? ''}`.toLowerCase(),
+  }
+}
+
+export const getKanbanCards = (kanban) => {
+  const today = todayKey()
+  return Object.values(kanban?.columns ?? {})
+    .flatMap((column) => column.tasks ?? [])
+    .map((task) => toTaskCard(task, today))
+}
+
+export const toAssigneeOptions = (projectTeams) => {
+  const people = new Map()
+  for (const team of projectTeams ?? []) {
+    for (const member of team.members ?? []) {
+      people.set(member.id, { value: String(member.id), label: member.name })
+    }
+  }
+  return [{ value: '', label: 'Unassigned' }, ...people.values()]
+}
+
+export function getTaskBoard(cards, { query, priority, mineOnly }, { userId, moves }) {
   const needle = query.trim().toLowerCase()
-  const visible = TASK_CARDS.filter(
-    (card) =>
-      (project === ANY || card.projectId === project) &&
-      (priority === ANY || card.priorityKey === priority) &&
-      (!mineOnly || card.mine) &&
-      (needle === '' || card.searchText.includes(needle)),
-  )
+  const visible = cards
+    .map((card) => (moves.has(card.id) ? { ...card, statusKey: moves.get(card.id) } : card))
+    .filter(
+      (card) =>
+        (priority === 'all' || card.priorityValue === priority) &&
+        (!mineOnly || card.assigneeId === userId) &&
+        (needle === '' || card.searchText.includes(needle)),
+    )
+    .toSorted(
+      (a, b) =>
+        a.priority.rank - b.priority.rank ||
+        (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'),
+    )
   const byStatus = groupBy(visible, (card) => card.statusKey)
 
   return {
@@ -65,8 +81,11 @@ export function getTaskBoard({ query, project, priority, mineOnly }) {
     columns: Object.entries(TASK_STATUS).map(([key, meta]) => ({
       id: key,
       label: meta.label,
+      apiValue: meta.apiValue,
       tone: meta.tone,
       cards: byStatus.get(key) ?? [],
     })),
   }
 }
+
+export const statusKeyOfApiValue = (value) => taskStatusKeyOf(value)

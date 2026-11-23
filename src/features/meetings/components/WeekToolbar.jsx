@@ -1,7 +1,15 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button, IconButton, Select } from '@/components/ui'
 
-export function WeekToolbar({ label, views, onPrevious, onNext, onToday }) {
+export function WeekToolbar({
+  label,
+  projects,
+  projectId,
+  onProjectChange,
+  onPrevious,
+  onNext,
+  onToday,
+}) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 p-4">
       <IconButton label="Previous week" icon={ChevronLeft} onClick={onPrevious} />
@@ -11,10 +19,10 @@ export function WeekToolbar({ label, views, onPrevious, onNext, onToday }) {
         Today
       </Button>
       <Select
-        label="Calendar view. More views are coming soon"
-        options={views}
-        value={views[0].value}
-        disabled
+        label="Project"
+        options={projects}
+        value={projectId}
+        onChange={onProjectChange}
         className="ml-auto"
       />
     </div>

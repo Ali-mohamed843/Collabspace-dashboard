@@ -4,7 +4,7 @@ import { SOFT_TONES } from '@/components/ui/tones'
 import { cx } from '@/lib/classes'
 import { formatPercent } from '@/lib/format'
 
-export function StatCard({ label, value, ratio, tone, trend, icon: Icon }) {
+export function StatCard({ label, value, ratio, tone, caption, icon: Icon }) {
   const isRate = ratio !== undefined
 
   return (
@@ -29,7 +29,7 @@ export function StatCard({ label, value, ratio, tone, trend, icon: Icon }) {
           </span>
         )}
       </div>
-      <p className="text-xs text-gray-500">{trend}</p>
+      <p className="text-xs text-gray-500">{caption}</p>
     </Card>
   )
 }

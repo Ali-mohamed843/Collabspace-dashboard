@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { SOLID_TONES } from '@/components/ui/tones'
 import { cx } from '@/lib/classes'
 import { getInitials } from '@/lib/format'
@@ -11,6 +12,8 @@ const SIZES = {
 
 export function Avatar({ user, size = 'sm', className }) {
   const { className: sizeClassName, letters } = SIZES[size]
+  const [failedUrl, setFailedUrl] = useState(null)
+  const showPhoto = Boolean(user.avatarUrl) && failedUrl !== user.avatarUrl
 
   return (
     <span
@@ -18,13 +21,25 @@ export function Avatar({ user, size = 'sm', className }) {
       aria-label={user.name}
       title={user.name}
       className={cx(
-        'inline-grid shrink-0 place-items-center rounded-full font-semibold text-white select-none',
+        'inline-grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold text-white select-none',
         SOLID_TONES[user.tone] ?? SOLID_TONES.neutral,
         sizeClassName,
         className,
       )}
     >
-      {getInitials(user.name).slice(0, letters)}
+      {showPhoto ? (
+        <img
+          src={user.avatarUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailedUrl(user.avatarUrl)}
+          className="size-full object-cover"
+        />
+      ) : (
+        getInitials(user.name).slice(0, letters)
+      )}
     </span>
   )
 }

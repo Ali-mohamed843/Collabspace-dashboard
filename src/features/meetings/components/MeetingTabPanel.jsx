@@ -1,22 +1,18 @@
-import { Sparkles } from 'lucide-react'
-import { MemberList } from '@/components/ui'
-import { BulletList } from '@/features/meetings/components/BulletList'
+import { AttendancePanel } from '@/features/meetings/components/AttendancePanel'
+import { SummaryPanel } from '@/features/meetings/components/SummaryPanel'
 
-const PANELS = {
-  summary: (meeting) => (
-    <>
-      <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-gray-900">
-        <Sparkles className="size-4 text-brand-500" aria-hidden="true" />
-        AI Generated Summary
-      </h3>
-      <p className="mb-2 text-sm font-medium text-gray-700">Key points</p>
-      <BulletList items={meeting.keyPoints} />
-    </>
-  ),
-  agenda: (meeting) => <BulletList items={meeting.agenda} />,
-  attendees: (meeting) => <MemberList members={meeting.attendees} />,
-}
-
-export function MeetingTabPanel({ tab, meeting }) {
-  return <div role="tabpanel">{PANELS[tab](meeting)}</div>
+export function MeetingTabPanel({ tab, meeting, canManage, priorityOptions }) {
+  return (
+    <div role="tabpanel">
+      {tab === 'summary' ? (
+        <SummaryPanel meeting={meeting} canManage={canManage} priorityOptions={priorityOptions} />
+      ) : null}
+      {tab === 'agenda' ? (
+        <p className="text-sm leading-6 whitespace-pre-line text-gray-700">
+          {meeting.description || 'No agenda was added for this meeting.'}
+        </p>
+      ) : null}
+      {tab === 'attendees' ? <AttendancePanel meeting={meeting} canManage={canManage} /> : null}
+    </div>
+  )
 }

@@ -25,6 +25,25 @@ const validateFullName = (value) => {
     : `Use at least ${MIN_NAME_LENGTH} characters.`
 }
 
+const OTP_PATTERN = /^\d{4,6}$/
+
+const validateOtp = (value) => {
+  if (value.trim() === '') return 'Enter the code from your email.'
+  return OTP_PATTERN.test(value.trim()) ? null : 'The code is the digits from your email.'
+}
+
+export const EMAIL_RULES = {
+  email: validateEmail,
+}
+
+export const OTP_RULES = {
+  otp: validateOtp,
+}
+
+export const NEW_PASSWORD_RULES = {
+  password: validateNewPassword,
+}
+
 export const SIGN_IN_RULES = {
   email: validateEmail,
   password: requireText('Enter your password.'),

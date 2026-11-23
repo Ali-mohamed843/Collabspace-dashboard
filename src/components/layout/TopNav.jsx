@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
-import { Bell } from 'lucide-react'
 import { ROUTES } from '@/app/routes'
-import { IconButton, SearchInput } from '@/components/ui'
+import { GlobalSearch } from '@/components/layout/GlobalSearch'
 import { NavTabs } from '@/components/layout/NavTabs'
+import { NotificationsMenu } from '@/components/layout/NotificationsMenu'
 import { UserMenu } from '@/components/layout/UserMenu'
 
 export function TopNav() {
@@ -16,8 +16,8 @@ export function TopNav() {
           <NavTabs />
         </div>
         <div className="ml-auto flex h-16 items-center gap-2">
-          <SearchInput label="Search" className="hidden w-56 md:flex" />
-          <IconButton label="Notifications" icon={Bell} badge />
+          <GlobalSearch />
+          <NotificationsMenu />
           <UserMenu />
         </div>
       </div>

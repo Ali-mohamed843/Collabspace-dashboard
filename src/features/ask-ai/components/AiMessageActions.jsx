@@ -1,12 +1,24 @@
-import { Copy, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { useState } from 'react'
+import { Check, Copy } from 'lucide-react'
 import { IconButton } from '@/components/ui'
 
-export function AiMessageActions() {
+export function AiMessageActions({ text }) {
+  const [copied, setCopied] = useState(false)
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
+
   return (
-    <div className="flex items-center gap-1">
-      <IconButton label="Copying answers is coming soon" icon={Copy} disabled />
-      <IconButton label="Rating answers is coming soon" icon={ThumbsUp} disabled />
-      <IconButton label="Rating answers is coming soon" icon={ThumbsDown} disabled />
-    </div>
+    <IconButton
+      label={copied ? 'Copied' : 'Copy answer'}
+      icon={copied ? Check : Copy}
+      onClick={copy}
+    />
   )
 }

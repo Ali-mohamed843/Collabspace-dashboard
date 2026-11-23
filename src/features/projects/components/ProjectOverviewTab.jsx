@@ -1,4 +1,4 @@
-import { BarChart, Gauge } from '@/components/charts'
+import { BarChart, Gauge, LineChart } from '@/components/charts'
 import { Card, CardHeader, FileList, MemberList } from '@/components/ui'
 import { formatPercent } from '@/lib/format'
 
@@ -11,9 +11,11 @@ export function ProjectOverviewTab({ project }) {
     <div className="grid gap-4 lg:grid-cols-3">
       <Card className="lg:col-span-2">
         <CardHeader title="Description" />
-        <p className="text-sm leading-6 text-gray-600">{project.description}</p>
+        <p className="text-sm leading-6 whitespace-pre-line text-gray-600">
+          {project.description || 'No description yet.'}
+        </p>
       </Card>
-      <Card className="flex flex-col items-center text-center lg:row-span-2">
+      <Card className="flex flex-col items-center text-center lg:row-span-3">
         <CardHeader title="Project progress" className="self-stretch" />
         <Gauge
           value={progress.ratio}
@@ -30,7 +32,11 @@ export function ProjectOverviewTab({ project }) {
         </p>
         <div className="mt-6 w-full border-t border-gray-100 pt-4 text-left">
           <h3 className="mb-3 text-sm font-semibold text-gray-900">Team members</h3>
-          <MemberList members={project.members} />
+          {project.members.length > 0 ? (
+            <MemberList members={project.members} />
+          ) : (
+            <p className="text-sm text-gray-500">No members yet.</p>
+          )}
         </div>
       </Card>
       <Card>
@@ -39,7 +45,19 @@ export function ProjectOverviewTab({ project }) {
       </Card>
       <Card>
         <CardHeader title="Project files" />
-        <FileList files={project.files.slice(0, PREVIEW_FILES)} />
+        {project.files.length > 0 ? (
+          <FileList files={project.files.slice(0, PREVIEW_FILES)} />
+        ) : (
+          <p className="text-sm text-gray-500">No files yet.</p>
+        )}
+      </Card>
+      <Card className="lg:col-span-2">
+        <CardHeader title="Completed tasks this year" />
+        <LineChart
+          labels={project.chart.labels}
+          values={project.chart.values}
+          label={`${project.name} completed tasks per month`}
+        />
       </Card>
     </div>
   )

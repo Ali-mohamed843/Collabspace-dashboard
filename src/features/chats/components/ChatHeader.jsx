@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
-import { ArrowLeft, Phone, Video } from 'lucide-react'
+import { ArrowLeft, FolderKanban } from 'lucide-react'
 import { ROUTES } from '@/app/routes'
-import { Avatar, IconButton } from '@/components/ui'
+import { Avatar, buttonStyles } from '@/components/ui'
 
 export function ChatHeader({ thread }) {
   return (
@@ -18,8 +18,14 @@ export function ChatHeader({ thread }) {
         <h2 className="truncate text-sm font-semibold text-gray-900">{thread.title}</h2>
         <p className="truncate text-xs text-gray-500">{thread.subtitle}</p>
       </div>
-      <IconButton label="Voice calls are coming soon" icon={Phone} disabled />
-      <IconButton label="Video calls are coming soon" icon={Video} disabled />
+      <Link
+        to={ROUTES.project(thread.id)}
+        aria-label={`Open project ${thread.title}`}
+        title="Open project"
+        className={buttonStyles({ variant: 'ghost', size: 'icon' })}
+      >
+        <FolderKanban className="size-5" aria-hidden="true" />
+      </Link>
     </header>
   )
 }

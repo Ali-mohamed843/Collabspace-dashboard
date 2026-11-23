@@ -1,14 +1,25 @@
+import { Form } from 'react-router'
 import { SearchInput, Select } from '@/components/ui'
 
 export function ProjectFilters({ filters, options, onChange }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 p-4">
-      <SearchInput
-        label="Search projects"
-        value={filters.query}
-        onChange={(event) => onChange('query', event.target.value)}
+      <Form
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onChange('search', new FormData(event.currentTarget).get('search'))
+        }}
         className="w-full sm:w-64"
-      />
+      >
+        <SearchInput
+          key={filters.search}
+          label="Search projects (press Enter)"
+          name="search"
+          defaultValue={filters.search}
+          className="w-full"
+        />
+      </Form>
       <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
         <Select
           label="Status"
@@ -21,12 +32,6 @@ export function ProjectFilters({ filters, options, onChange }) {
           options={options.priority}
           value={filters.priority}
           onChange={(value) => onChange('priority', value)}
-        />
-        <Select
-          label="Sort by"
-          options={options.sort}
-          value={filters.sort}
-          onChange={(value) => onChange('sort', value)}
         />
       </div>
     </div>

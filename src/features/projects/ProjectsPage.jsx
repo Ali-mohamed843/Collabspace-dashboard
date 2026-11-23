@@ -1,42 +1,62 @@
-import { useDeferredValue, useState } from 'react'
+import { useState } from 'react'
+import { useLoaderData, useSearchParams } from 'react-router'
 import { FolderSearch, Plus } from 'lucide-react'
-import { Button, Card, EmptyState, PageHeader } from '@/components/ui'
+import { ROUTES } from '@/app/routes'
+import { useCurrentUser } from '@/app/use-current-user'
+import { Button, Card, EmptyState, PageHeader, Pagination } from '@/components/ui'
 import { ProjectFilters } from '@/features/projects/components/ProjectFilters'
+import { ProjectFormDialog } from '@/features/projects/components/ProjectFormDialog'
 import { ProjectsTable } from '@/features/projects/components/ProjectsTable'
 import {
-  getDefaultProjectFilters,
   getProjectFilterOptions,
-  getProjectRows,
+  getProjectFormOptions,
 } from '@/features/projects/projects-selectors'
 import { pluralize } from '@/lib/format'
 
-export function ProjectsPage() {
-  const [filters, setFilters] = useState(getDefaultProjectFilters)
-  const query = useDeferredValue(filters.query)
-  const rows = getProjectRows({ ...filters, query })
+const CLOSED = { open: false, project: null }
 
-  const updateFilter = (key, value) => setFilters((current) => ({ ...current, [key]: value }))
+export function ProjectsPage() {
+  const { rows, pagination, filters, teams } = useLoaderData()
+  const { canManage, isAdmin } = useCurrentUser()
+  const [, setSearchParams] = useSearchParams()
+  const [dialog, setDialog] = useState(CLOSED)
+
+  const updateParam = (key, value) =>
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (value) next.set(key, value)
+      else next.delete(key)
+      if (key !== 'page') next.delete('page')
+      return next
+    })
 
   return (
     <>
       <PageHeader
         title="All Projects"
-        description={pluralize(rows.length, 'project')}
+        description={pluralize(pagination.total, 'project')}
         actions={
-          <Button disabled title="Coming soon">
-            <Plus className="size-4" aria-hidden="true" />
-            Add Project
-          </Button>
+          canManage ? (
+            <Button onClick={() => setDialog({ open: true, project: null })}>
+              <Plus className="size-4" aria-hidden="true" />
+              Add Project
+            </Button>
+          ) : null
         }
       />
       <Card padded={false} className="overflow-hidden">
         <ProjectFilters
           filters={filters}
           options={getProjectFilterOptions()}
-          onChange={updateFilter}
+          onChange={updateParam}
         />
         {rows.length > 0 ? (
-          <ProjectsTable rows={rows} />
+          <ProjectsTable
+            rows={rows}
+            canManage={canManage}
+            canDelete={isAdmin}
+            onEdit={(project) => setDialog({ open: true, project })}
+          />
         ) : (
           <EmptyState
             icon={FolderSearch}
@@ -44,7 +64,25 @@ export function ProjectsPage() {
             description="Try a different search or clear the filters."
           />
         )}
+        <Pagination
+          label="Project pages"
+          page={pagination.page}
+          lastPage={pagination.lastPage}
+          total={pagination.total}
+          onChange={(page) => updateParam('page', String(page))}
+        />
       </Card>
+      {canManage ? (
+        <ProjectFormDialog
+          key={dialog.project?.id ?? 'new'}
+          open={dialog.open}
+          onClose={() => setDialog(CLOSED)}
+          project={dialog.project}
+          teams={teams}
+          options={getProjectFormOptions()}
+          action={ROUTES.projects}
+        />
+      ) : null}
     </>
   )
 }

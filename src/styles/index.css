@@ -71,11 +71,11 @@
 }
 
 @utility grid-cols-calendar {
-  grid-template-columns: 3.5rem repeat(5, minmax(0, 1fr));
+  grid-template-columns: 3.5rem repeat(7, minmax(0, 1fr));
 }
 
 @utility h-calendar-hour {
-  height: 5rem;
+  height: 4rem;
 }
 
 @utility grid-cols-chat {
@@ -102,4 +102,16 @@
     outline: 2px solid var(--color-brand-500);
     outline-offset: 2px;
   }
+}
+
+@utility max-w-popover {
+  max-width: calc(100vw - 2rem);
+}
+
+@utility max-h-dialog {
+  max-height: calc(100dvh - 2rem);
+}
+
+@utility w-dialog {
+  width: calc(100% - 2rem);
 }

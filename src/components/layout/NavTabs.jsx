@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router'
 import { NAV_ITEMS } from '@/app/routes'
+import { useCurrentUser } from '@/app/use-current-user'
 import { cx } from '@/lib/classes'
 
 const linkClasses = ({ isActive }) =>
@@ -9,10 +10,13 @@ const linkClasses = ({ isActive }) =>
   )
 
 export function NavTabs() {
+  const user = useCurrentUser()
+  const items = NAV_ITEMS.filter((item) => !item.managersOnly || user?.canManage)
+
   return (
     <nav aria-label="Main" className="scrollbar-none min-w-0 overflow-x-auto">
       <ul className="flex flex-wrap items-center gap-1 rounded-card bg-gray-50 p-1 md:flex-nowrap md:rounded-full">
-        {NAV_ITEMS.map((item) => (
+        {items.map((item) => (
           <li key={item.to}>
             <NavLink to={item.to} end={item.end} className={linkClasses}>
               {item.label}

@@ -23,3 +23,7 @@ export const hoursOf = (isoDateTime) => {
   const [hours, minutes] = isoDateTime.slice(11, 16).split(':').map(Number)
   return hours + minutes / 60
 }
+
+export const todayKey = () => toDateKey(new Date())
+
+export const nowIso = () => new Date().toISOString()

@@ -57,3 +57,16 @@ export const getInitials = (name) =>
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join('')
+
+const BYTE_UNITS = ['B', 'KB', 'MB', 'GB']
+const BYTES_PER_UNIT = 1024
+
+export function formatBytes(bytes) {
+  let value = Number(bytes) || 0
+  let unit = 0
+  while (value >= BYTES_PER_UNIT && unit < BYTE_UNITS.length - 1) {
+    value /= BYTES_PER_UNIT
+    unit += 1
+  }
+  return `${unit === 0 ? value : value.toFixed(1)} ${BYTE_UNITS[unit]}`
+}

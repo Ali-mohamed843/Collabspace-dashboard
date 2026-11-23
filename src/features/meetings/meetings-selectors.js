@@ -1,15 +1,15 @@
-import { TODAY } from '@/data/calendar'
-import { getMeeting, getMeetingsBetween } from '@/data/meetings'
-import { getProject } from '@/data/projects'
-import { getUsers } from '@/data/users'
+import { isSafeExternalUrl, pageItems, toDateKey, toDateTime, toPerson } from '@/api/mappers'
+import { PRIORITY, meetingStatusOf, optionsOf } from '@/data/enums'
 import { groupBy } from '@/lib/collections'
-import { addDays, hoursOf, startOfWeek } from '@/lib/dates'
+import { addDays, hoursOf, startOfWeek, todayKey } from '@/lib/dates'
 import { formatMonthYear } from '@/lib/format'
 
-const DAY_START_HOUR = 9
-const DAY_END_HOUR = 17
-const WORK_DAYS = 5
+const DAY_START_HOUR = 8
+const DAY_END_HOUR = 20
+const WEEK_DAYS = 7
 const DAY_SPAN = DAY_END_HOUR - DAY_START_HOUR
+const WEEK_KEY = /^\d{4}-\d{2}-\d{2}$/
+const TIME_LENGTH = 5
 
 const DETAIL_TABS = [
   { value: 'summary', label: 'AI Summary' },
@@ -17,44 +17,52 @@ const DETAIL_TABS = [
   { value: 'attendees', label: 'Attendees' },
 ]
 
-const VIEW_OPTIONS = [{ value: 'week', label: 'Week' }]
-
-const toEvent = (meeting) => {
-  const start = Math.max(hoursOf(meeting.startsAt), DAY_START_HOUR)
-  const end = Math.min(hoursOf(meeting.endsAt), DAY_END_HOUR)
+export const readMeetingFilters = (searchParams) => {
+  const week = searchParams.get('week')
   return {
-    id: meeting.id,
-    title: meeting.title,
-    startsAt: meeting.startsAt,
-    endsAt: meeting.endsAt,
-    attendees: getUsers(meeting.attendeeIds),
-    offset: (start - DAY_START_HOUR) / DAY_SPAN,
-    length: (end - start) / DAY_SPAN,
+    weekStart: startOfWeek(week && WEEK_KEY.test(week) ? week : todayKey()),
+    projectId: searchParams.get('project') ?? '',
   }
 }
 
-export const getCurrentWeekStart = () => startOfWeek(TODAY)
+export const shiftWeek = (weekStart, weeks) => addDays(weekStart, weeks * WEEK_DAYS)
 
-export const shiftWeek = (weekStart, weeks) => addDays(weekStart, weeks * 7)
+export const getCurrentWeekStart = () => startOfWeek(todayKey())
 
-export const getCalendarViews = () => VIEW_OPTIONS
+const toEvent = (meeting) => {
+  const startsAt = toDateTime(meeting.meeting_date, meeting.start_time)
+  const endsAt = toDateTime(meeting.meeting_date, meeting.end_time)
+  const start = Math.min(Math.max(hoursOf(startsAt), DAY_START_HOUR), DAY_END_HOUR)
+  const end = Math.max(Math.min(hoursOf(endsAt), DAY_END_HOUR), start)
+  return {
+    id: meeting.id,
+    title: meeting.title,
+    dateKey: toDateKey(meeting.meeting_date),
+    startsAt,
+    endsAt,
+    attendees: (meeting.participants ?? []).map(toPerson),
+    offset: (start - DAY_START_HOUR) / DAY_SPAN,
+    length: Math.max(end - start, 0.5) / DAY_SPAN,
+  }
+}
 
-export function getWeek(weekStart) {
-  const weekEnd = addDays(weekStart, WORK_DAYS)
-  const meetingsByDay = groupBy(getMeetingsBetween(weekStart, weekEnd), (meeting) =>
-    meeting.startsAt.slice(0, 10),
-  )
+export function getWeek(meetingsPayload, weekStart) {
+  const today = todayKey()
+  const weekEnd = addDays(weekStart, WEEK_DAYS)
+  const events = pageItems(meetingsPayload)
+    .map(toEvent)
+    .filter((event) => event.dateKey >= weekStart && event.dateKey < weekEnd)
+    .toSorted((a, b) => a.startsAt.localeCompare(b.startsAt))
+  const byDay = groupBy(events, (event) => event.dateKey)
 
   return {
+    weekStart,
     label: formatMonthYear(weekStart),
+    total: events.length,
     hours: Array.from({ length: DAY_SPAN + 1 }, (_, index) => DAY_START_HOUR + index),
-    days: Array.from({ length: WORK_DAYS }, (_, index) => {
+    days: Array.from({ length: WEEK_DAYS }, (_, index) => {
       const dateKey = addDays(weekStart, index)
-      return {
-        dateKey,
-        isToday: dateKey === TODAY,
-        events: (meetingsByDay.get(dateKey) ?? []).map(toEvent),
-      }
+      return { dateKey, isToday: dateKey === today, events: byDay.get(dateKey) ?? [] }
     }),
   }
 }
@@ -64,17 +72,98 @@ export const getMeetingDetailTabs = () => DETAIL_TABS
 export const resolveMeetingDetailTab = (value) =>
   DETAIL_TABS.some((tab) => tab.value === value) ? value : DETAIL_TABS[0].value
 
-export function getMeetingDetail(meetingId) {
-  const meeting = getMeeting(meetingId)
-  if (!meeting) return null
-  return {
-    id: meeting.id,
-    title: meeting.title,
-    projectName: getProject(meeting.projectId).name,
-    startsAt: meeting.startsAt,
-    endsAt: meeting.endsAt,
-    attendees: getUsers(meeting.attendeeIds),
-    agenda: meeting.agenda,
-    keyPoints: meeting.keyPoints,
+const toLine = (item) => {
+  if (typeof item === 'string') return item
+  if (!item || typeof item !== 'object') return ''
+  const details = [item.suggested_assignee ?? item.assignee, item.priority].filter(Boolean)
+  const title = item.title ?? item.task ?? item.description ?? ''
+  return details.length > 0 ? `${title} (${details.join(' · ')})` : title
+}
+
+const toLines = (items) => {
+  if (Array.isArray(items)) return items.map(toLine).filter(Boolean)
+  if (items && typeof items === 'object') {
+    return Object.entries(items).map(([person, task]) => `${person}: ${toLine(task)}`)
   }
+  return []
+}
+
+const toSummary = (summary) =>
+  summary
+    ? {
+        text: summary.summary ?? '',
+        decisions: toLines(summary.decisions_made),
+        actionItems: toLines(summary.action_items),
+        actionItemTitles: (Array.isArray(summary.action_items) ? summary.action_items : [])
+          .map((item) => (typeof item === 'string' ? item : (item?.title ?? '')))
+          .filter(Boolean),
+        actionItemsSource: Array.isArray(summary.action_items) ? summary.action_items : [],
+        assignedTasks: toLines(summary.assigned_tasks),
+        risks: toLines(summary.risks),
+        nextSteps: toLines(summary.next_steps),
+        generatedByAi: Boolean(summary.generated_by_ai),
+      }
+    : null
+
+export const getMeetingDetail = (meeting) => ({
+  id: meeting.id,
+  title: meeting.title,
+  description: meeting.description ?? '',
+  status: meetingStatusOf(meeting.status),
+  projectId: meeting.project?.id ?? meeting.project_id,
+  projectName: meeting.project?.name ?? 'No project',
+  dateKey: toDateKey(meeting.meeting_date),
+  startTime: String(meeting.start_time ?? '').slice(0, TIME_LENGTH),
+  endTime: String(meeting.end_time ?? '').slice(0, TIME_LENGTH),
+  startsAt: toDateTime(meeting.meeting_date, meeting.start_time),
+  endsAt: toDateTime(meeting.meeting_date, meeting.end_time),
+  meetingLink: meeting.meeting_link ?? '',
+  joinUrl: isSafeExternalUrl(meeting.meeting_link) ? meeting.meeting_link : null,
+  creatorName: meeting.creator?.name ?? null,
+  attendees: (meeting.participants ?? []).map((participant) => ({
+    ...toPerson(participant),
+    role: participant.job_title ?? 'Participant',
+    attended: Boolean(participant.attended),
+  })),
+  summary: toSummary(meeting.summary),
+})
+
+export const getPriorityOptions = () => optionsOf(PRIORITY)
+
+export const toProjectOptions = (payload, anyLabel) => [
+  ...(anyLabel ? [{ value: '', label: anyLabel }] : []),
+  ...pageItems(payload).map((project) => ({ value: String(project.id), label: project.name })),
+]
+
+export const toParticipantOptions = (projectTeams) => {
+  const people = new Map()
+  for (const team of projectTeams ?? []) {
+    for (const member of team.members ?? []) {
+      people.set(member.id, { ...toPerson(member), caption: member.role_in_team })
+    }
+  }
+  return [...people.values()].toSorted((a, b) => a.name.localeCompare(b.name))
+}
+
+export const splitLines = (value) =>
+  String(value ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+
+const toActionItem = (item) => (typeof item === 'string' ? { title: item } : item)
+
+const parseActionItems = (sourceJson) => {
+  try {
+    const parsed = JSON.parse(sourceJson ?? '[]')
+    return Array.isArray(parsed) ? parsed.map(toActionItem) : []
+  } catch {
+    return []
+  }
+}
+
+export function mergeActionItems(lines, sourceJson) {
+  const source = parseActionItems(sourceJson)
+  const byTitle = new Map(source.filter((item) => item?.title).map((item) => [item.title, item]))
+  return lines.map((title) => byTitle.get(title) ?? { title })
 }
