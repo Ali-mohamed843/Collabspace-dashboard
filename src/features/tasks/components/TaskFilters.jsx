@@ -10,7 +10,7 @@ export function TaskFilters({ query, onQueryChange, activeCount, onOpenFilters, 
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
         variant="filled"
-        className="w-full sm:w-80"
+        className="min-w-0 flex-1 sm:w-80 sm:flex-none"
       />
       <button
         type="button"

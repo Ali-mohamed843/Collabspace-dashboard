@@ -1,6 +1,7 @@
 import { pageItems, toDateKey, toMonthlySeries, toPerson, toRatio } from '@/api/mappers'
 import { PRIORITY, TASK_STATUS, priorityOf, projectStatusOf } from '@/data/enums'
-import { formatPercent, pluralize } from '@/lib/format'
+import { daysBetween, todayKey } from '@/lib/dates'
+import { formatFullDate, formatPercent, formatShortDate, pluralize } from '@/lib/format'
 
 const RECENT_MONTHS = 6
 
@@ -37,16 +38,79 @@ const STATUS_BARS = [
   ['Completed', TASK_STATUS.completed],
 ]
 
-const toProjectHealth = (project) => ({
-  id: project.id,
-  name: project.name,
-  status: projectStatusOf(project.status),
-  priority: priorityOf(project.priority),
-  progress: toRatio(project.progress_percentage),
-  deadline: toDateKey(project.deadline),
-  delayed: Boolean(project.is_delayed),
-  tasks: `${project.completed_tasks_count ?? 0}/${project.tasks_count ?? 0}`,
-})
+const RISK_MARGIN = 0.15
+
+const HEALTH = {
+  overdue: { label: 'Overdue', tone: 'danger', group: 'overdue', rank: 0 },
+  'at-risk': { label: 'At risk', tone: 'warning', group: 'at-risk', rank: 1 },
+  'on-track': { label: 'On track', tone: 'success', group: 'on-track', rank: 2 },
+  'done-late': { label: 'Done late', tone: 'neutral', group: 'completed', rank: 3 },
+  done: { label: 'Done on time', tone: 'neutral', group: 'completed', rank: 3 },
+}
+
+export const HEALTH_GROUPS = [
+  { id: 'on-track', label: 'On track', tone: 'success' },
+  { id: 'at-risk', label: 'At risk', tone: 'warning' },
+  { id: 'overdue', label: 'Overdue', tone: 'danger' },
+  { id: 'completed', label: 'Completed', tone: 'neutral' },
+]
+
+const clampRatio = (value) => Math.min(Math.max(value, 0), 1)
+
+const timeUsedOf = (start, deadline, today) => {
+  if (!start || !deadline) return null
+  const span = daysBetween(start, deadline)
+  return span > 0 ? clampRatio(daysBetween(start, today) / span) : 1
+}
+
+const healthOf = ({ status, progress, delayed, deadline, timeUsed }, today) => {
+  if (status.apiValue === 'Completed' || progress >= 1) return delayed ? 'done-late' : 'done'
+  if (deadline && deadline < today) return 'overdue'
+  if (timeUsed !== null && progress + RISK_MARGIN < timeUsed) return 'at-risk'
+  return 'on-track'
+}
+
+const deadlineTextOf = (health, deadline, today) => {
+  if (!deadline) return 'No deadline'
+  if (health === 'done' || health === 'done-late') return `Deadline ${formatShortDate(deadline)}`
+  const days = daysBetween(today, deadline)
+  if (days < 0) return `${pluralize(-days, 'day')} overdue`
+  if (days === 0) return 'Due today'
+  return `Due in ${pluralize(days, 'day')}`
+}
+
+const toProjectHealth = (project, today) => {
+  const start = toDateKey(project.start_date)
+  const deadline = toDateKey(project.deadline)
+  const progress = toRatio(project.progress_percentage)
+  const status = projectStatusOf(project.status)
+  const delayed = Boolean(project.is_delayed)
+  const timeUsed = timeUsedOf(start, deadline, today)
+  const health = healthOf({ status, progress, delayed, deadline, timeUsed }, today)
+  return {
+    id: project.id,
+    name: project.name,
+    status,
+    priority: priorityOf(project.priority),
+    progress,
+    start,
+    deadline,
+    timeUsed,
+    health: HEALTH[health],
+    deadlineText: deadlineTextOf(health, deadline, today),
+    deadlineTitle: deadline ? formatFullDate(deadline) : undefined,
+    tasks: `${project.completed_tasks_count ?? 0}/${project.tasks_count ?? 0}`,
+  }
+}
+
+const byHealthThenDeadline = (a, b) =>
+  a.health.rank - b.health.rank || (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')
+
+const toHealthSummary = (projects) =>
+  HEALTH_GROUPS.map((group) => ({
+    ...group,
+    count: projects.filter((project) => project.health.group === group.id).length,
+  }))
 
 const toTeamRow = (team) => ({
   id: team.team_id,
@@ -96,6 +160,10 @@ export const getProjectProgressSeries = (overview) =>
   toMonthlySeries(pastMonths(overview?.chart), 'progress_percentage')
 
 export function getReportsView({ tasks, projects, teams, me }) {
+  const today = todayKey()
+  const healthProjects = (projects?.projects ?? [])
+    .map((project) => toProjectHealth(project, today))
+    .toSorted(byHealthThenDeadline)
   const taskMonths = pastMonths(tasks?.chart)
   return {
     rates: getRateCards({ tasks, projects, me }),
@@ -115,7 +183,8 @@ export function getReportsView({ tasks, projects, teams, me }) {
       tone: priority.tone,
       value: tasks?.by_priority?.[priority.apiValue] ?? 0,
     })),
-    projects: (projects?.projects ?? []).map(toProjectHealth),
+    projects: healthProjects,
+    healthSummary: toHealthSummary(healthProjects),
     projectOptions: toProjectOptions(projects),
     teams: (teams?.teams ?? []).map(toTeamRow),
     teamSummary: teams?.summary ?? null,

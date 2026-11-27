@@ -27,3 +27,8 @@ export const hoursOf = (isoDateTime) => {
 export const todayKey = () => toDateKey(new Date())
 
 export const nowIso = () => new Date().toISOString()
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export const daysBetween = (fromKey, toKey) =>
+  Math.round((parseDateKey(toKey) - parseDateKey(fromKey)) / DAY_MS)

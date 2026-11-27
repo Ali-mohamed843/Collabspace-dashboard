@@ -2,7 +2,7 @@ import { useLoaderData } from 'react-router'
 import { BarChart, LineChart } from '@/components/charts'
 import { ChartCard } from '@/features/reports/components/ChartCard'
 import { MemberProductivityCard } from '@/features/reports/components/MemberProductivityCard'
-import { ProjectsHealthTable } from '@/features/reports/components/ProjectsHealthTable'
+import { ProjectsHealthList } from '@/features/reports/components/ProjectsHealthList'
 import { ProjectsProgressCard } from '@/features/reports/components/ProjectsProgressCard'
 import { RateCard } from '@/features/reports/components/RateCard'
 import { TeamPerformanceCard } from '@/features/reports/components/TeamPerformanceCard'
@@ -46,7 +46,7 @@ export function ReportsPage() {
           <TeamPerformanceCard teams={report.teams} summary={report.teamSummary} />
         </div>
         {report.members.length > 0 ? <MemberProductivityCard members={report.members} /> : null}
-        <ProjectsHealthTable projects={report.projects} />
+        <ProjectsHealthList projects={report.projects} summary={report.healthSummary} />
       </div>
     </>
   )

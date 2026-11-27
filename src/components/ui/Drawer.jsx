@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef } from 'react'
 import { X } from 'lucide-react'
 import { IconButton } from '@/components/ui/IconButton'
+import { cx } from '@/lib/classes'
 
-export function Drawer({ open, title, description, onClose, footer, children }) {
+export function Drawer({ open, title, description, onClose, footer, side = 'right', children }) {
   const ref = useRef(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -27,7 +28,10 @@ export function Drawer({ open, title, description, onClose, footer, children }) 
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
-      className="m-0 ml-auto h-dvh max-h-none w-full max-w-md bg-surface p-0 text-gray-900 shadow-popover backdrop:bg-gray-900/20 backdrop:backdrop-blur-sm animate-drawer-in"
+      className={cx(
+        'm-0 h-dvh max-h-none w-full max-w-md bg-surface p-0 text-gray-900 shadow-popover backdrop:bg-gray-900/20 backdrop:backdrop-blur-sm',
+        side === 'left' ? 'mr-auto animate-drawer-in-left' : 'ml-auto animate-drawer-in',
+      )}
     >
       {open ? (
         <div className="flex h-full flex-col">

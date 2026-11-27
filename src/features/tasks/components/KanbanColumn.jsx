@@ -23,7 +23,7 @@ export function KanbanColumn({ column, cardProps }) {
         if (taskId) cardProps.onMove(taskId, column.apiValue)
       }}
       className={cx(
-        'flex w-72 shrink-0 snap-start flex-col overflow-hidden rounded-card border border-gray-100 bg-surface shadow-card transition-shadow lg:w-auto',
+        'flex min-w-0 flex-col overflow-hidden rounded-card border border-gray-100 bg-surface shadow-card transition-shadow',
         over && 'ring-2 ring-brand-300',
       )}
     >

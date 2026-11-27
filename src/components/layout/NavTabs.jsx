@@ -1,6 +1,5 @@
 import { NavLink } from 'react-router'
-import { NAV_ITEMS } from '@/app/routes'
-import { useCurrentUser } from '@/app/use-current-user'
+import { useNavItems } from '@/components/layout/use-nav-items'
 import { cx } from '@/lib/classes'
 
 const linkClasses = ({ isActive }) =>
@@ -10,10 +9,7 @@ const linkClasses = ({ isActive }) =>
   )
 
 export function NavTabs() {
-  const user = useCurrentUser()
-  const items = NAV_ITEMS.filter(
-    (item) => (!item.managersOnly || user?.canManage) && (!item.adminOnly || user?.isAdmin),
-  )
+  const items = useNavItems()
 
   return (
     <nav aria-label="Main" className="scrollbar-none min-w-0 overflow-x-auto">
