@@ -18,14 +18,13 @@ export function TeamFormDialog({ open, onClose, team, action }) {
       title={editing ? 'Edit team' : 'New team'}
       description={editing ? undefined : 'You will be added as the Team Lead. Add members next.'}
     >
-      <fetcher.Form method="post" action={action} className="flex flex-col gap-4">
+      <fetcher.Form noValidate method="post" action={action} className="flex flex-col gap-4">
         <input type="hidden" name="intent" value={editing ? 'update' : 'create'} />
         {editing ? <input type="hidden" name="teamId" value={team.id} /> : null}
         <FormAlert>{formError}</FormAlert>
         <TextField
           label="Team name *"
           name="name"
-          required
           maxLength={255}
           placeholder="e.g. Mobile Team"
           defaultValue={team?.name}

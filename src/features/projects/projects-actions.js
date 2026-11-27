@@ -10,6 +10,7 @@ import {
   updateProject,
 } from '@/api/projects-api'
 import { ROUTES } from '@/app/routes'
+import { maxLength, notBefore, required, validateForm } from '@/lib/validation'
 
 const PROJECT_COPY = { invalid: 'Please fix the highlighted fields.' }
 const UPLOAD_COPY = { invalid: "This file can't be uploaded. Check its type and size." }
@@ -25,8 +26,42 @@ const toProjectBody = (form) => ({
   teams: formValues(form, 'teams'),
 })
 
+const attachedFiles = (form) =>
+  form.getAll('files').filter((file) => file instanceof File && file.size > 0)
+
+const PROJECT_RULES = [
+  [
+    'name',
+    [required('Enter a project name.'), maxLength(255, 'Keep the name under 255 characters.')],
+  ],
+  ['priority', [required('Choose a priority.')]],
+  ['description', [required('Enter a project description.')]],
+  ['start_date', [required('Choose a start date.')]],
+  [
+    'deadline',
+    [
+      required('Choose an end date.'),
+      notBefore('start_date', 'The end date must be on or after the start date.'),
+    ],
+  ],
+]
+
+const PROJECT_VALIDATION = {
+  create: Object.fromEntries(PROJECT_RULES),
+  update: Object.fromEntries([...PROJECT_RULES, ['status', [required('Choose a status.')]]]),
+}
+
 const PROJECT_INTENTS = {
-  create: (form) => runAction(() => createProject(toProjectBody(form)), PROJECT_COPY),
+  create: (form) => {
+    const files = attachedFiles(form)
+    if (files.some(isUploadTooLarge)) return TOO_LARGE
+    return runAction(async () => {
+      const project = await createProject(toProjectBody(form))
+      if (project?.id && files.length > 0) {
+        await Promise.all(files.map((file) => uploadFile({ file, projectId: project.id })))
+      }
+    }, PROJECT_COPY)
+  },
   update: (form) =>
     runAction(() => {
       const { teams, ...changes } = toProjectBody(form)
@@ -61,6 +96,9 @@ const PROJECT_INTENTS = {
 
 const runIntent = async (request) => {
   const form = await request.formData()
+  const rules = PROJECT_VALIDATION[form.get('intent')]
+  const invalid = rules ? validateForm(form, rules) : null
+  if (invalid) return invalid
   const intent = PROJECT_INTENTS[form.get('intent')]
   return intent ? intent(form) : { ok: false, formError: 'Unknown action.', fieldErrors: {} }
 }

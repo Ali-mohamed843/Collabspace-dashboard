@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Form } from 'react-router'
 import { Pencil, Plus } from 'lucide-react'
 import {
   Avatar,
@@ -8,8 +7,8 @@ import {
   Card,
   ConfirmAction,
   IconButton,
+  LiveSearchInput,
   Pagination,
-  SearchInput,
   Select,
 } from '@/components/ui'
 import { UserFormDialog } from '@/features/admin/components/UserFormDialog'
@@ -23,21 +22,12 @@ export function UsersPanel({ users, filters, currentUserId, canEdit, options, on
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Form
-          role="search"
+        <LiveSearchInput
+          label="Search users"
+          value={filters.search}
+          onSearch={(value) => onFilter('search', value)}
           className="w-full sm:w-64"
-          onSubmit={(event) => {
-            event.preventDefault()
-            onFilter('search', new FormData(event.currentTarget).get('search'))
-          }}
-        >
-          <SearchInput
-            key={filters.search}
-            label="Search users (press Enter)"
-            name="search"
-            defaultValue={filters.search}
-          />
-        </Form>
+        />
         <Select
           label="Role"
           options={options.roleFilter}

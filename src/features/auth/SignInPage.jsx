@@ -72,7 +72,7 @@ export function SignInPage() {
             Forgot password?
           </Link>
         </div>
-        <Button type="submit" className="w-full" disabled={pending}>
+        <Button type="submit" className="w-full rounded-full" disabled={pending}>
           {pending ? 'Signing in…' : 'Log in'}
         </Button>
       </form>

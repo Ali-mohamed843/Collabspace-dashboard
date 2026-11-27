@@ -11,6 +11,7 @@ import {
   updateSummary,
 } from '@/api/meetings-api'
 import { ROUTES } from '@/app/routes'
+import { httpsUrl, maxLength, required, validateForm } from '@/lib/validation'
 import { mergeActionItems, splitLines } from '@/features/meetings/meetings-selectors'
 
 const FORM_COPY = { invalid: 'Please fix the highlighted fields.' }
@@ -21,16 +22,48 @@ const AI_COPY = {
 
 const withSeconds = (time) => (time && time.length === 5 ? `${time}:00` : time)
 
+const LAST_MINUTE_OF_DAY = 23 * 60 + 59
+const pad = (value) => String(value).padStart(2, '0')
+
+const endTimeOf = (form) => {
+  const duration = Number(form.get('duration'))
+  const start = String(form.get('start_time') ?? '')
+  const [hours, minutes] = start.split(':').map(Number)
+  if (!duration || !Number.isFinite(hours) || !Number.isFinite(minutes)) {
+    return form.get('end_time')
+  }
+  const total = Math.min(hours * 60 + minutes + duration, LAST_MINUTE_OF_DAY)
+  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`
+}
+
 const toMeetingBody = (form) => ({
   project_id: Number(form.get('project_id')),
   title: String(form.get('title') ?? '').trim(),
   description: optionalText(form.get('description')) ?? null,
   meeting_date: form.get('meeting_date'),
   start_time: withSeconds(form.get('start_time')),
-  end_time: withSeconds(form.get('end_time')),
+  end_time: withSeconds(endTimeOf(form)),
   meeting_link: optionalText(form.get('meeting_link')) ?? null,
   participants: formValues(form, 'participants'),
 })
+
+const MEETING_RULES = {
+  title: [
+    required('Enter a meeting subject.'),
+    maxLength(255, 'Keep the subject under 255 characters.'),
+  ],
+  project_id: [required('Choose a project.')],
+  meeting_date: [required('Choose a date.')],
+  start_time: [required('Choose a start time.')],
+  duration: [required('Choose a duration.')],
+  meeting_link: [httpsUrl('Enter a link that starts with https://')],
+}
+
+const MEETING_VALIDATION = {
+  schedule: MEETING_RULES,
+  update: MEETING_RULES,
+  'update-summary': { summary: [required('Write a short summary.')] },
+}
 
 const MEETING_INTENTS = {
   schedule: (form) =>
@@ -83,6 +116,9 @@ const MEETING_INTENTS = {
 }
 
 const runIntent = (form) => {
+  const rules = MEETING_VALIDATION[form.get('intent')]
+  const invalid = rules ? validateForm(form, rules) : null
+  if (invalid) return invalid
   const intent = MEETING_INTENTS[form.get('intent')]
   return intent ? intent(form) : { ok: false, formError: 'Unknown action.', fieldErrors: {} }
 }

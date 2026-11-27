@@ -8,6 +8,7 @@ const SIZES = {
   sm: { className: 'size-8 text-xs', letters: 2 },
   md: { className: 'size-10 text-sm', letters: 2 },
   lg: { className: 'size-16 text-xl', letters: 2 },
+  xl: { className: 'size-24 text-2xl', letters: 2 },
 }
 
 export function Avatar({ user, size = 'sm', className }) {

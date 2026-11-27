@@ -16,11 +16,28 @@ import {
   projectStatusOf,
   taskStatusOf,
 } from '@/data/enums'
+import { groupBy } from '@/lib/collections'
+import { todayKey } from '@/lib/dates'
+
+const YEARS_EACH_SIDE = 5
+
+const chartYearOf = (overview) => String(overview.chart?.year ?? todayKey().slice(0, 4))
+
+const yearsAround = (year) =>
+  Array.from({ length: YEARS_EACH_SIDE * 2 + 1 }, (_, index) =>
+    String(year - YEARS_EACH_SIDE + index),
+  )
+
+export const getProjectChart = (overview, year) => ({
+  year,
+  matched: chartYearOf(overview) === year,
+  series: toMonthlySeries(overview.chart?.data ?? [], 'completed_tasks'),
+})
 
 const DETAIL_TABS = [
   { value: 'overview', label: 'Overview' },
   { value: 'tasks', label: 'Tasks' },
-  { value: 'team', label: 'Team' },
+  { value: 'team', label: 'Teams' },
   { value: 'files', label: 'Files' },
 ]
 
@@ -54,7 +71,7 @@ const toProjectRow = (project) => ({
   startDate: toDateKey(project.start_date),
   deadline: toDateKey(project.deadline),
   filesCount: project.files_count ?? 0,
-  teams: project.teams ?? [],
+  teams: (project.teams ?? []).map(toPerson),
   progress: toRatio(project.progress_percentage),
 })
 
@@ -77,15 +94,30 @@ const toTaskRow = (task) => ({
   status: taskStatusOf(task.status),
   priority: priorityOf(task.priority),
   dueDate: toDateKey(task.due_date),
+  description: task.description ?? '',
+  attachments: task.attachments_count ?? 0,
   assignees: task.assignee ? [toPerson(task.assignee)] : [],
 })
+
+const toTaskColumns = (tasks) => {
+  const byStatus = groupBy(tasks, (task) => task.status.apiValue)
+  return Object.values(TASK_STATUS).map((meta) => ({
+    id: meta.apiValue,
+    label: meta.label,
+    tone: meta.tone,
+    tasks: byStatus.get(meta.apiValue) ?? [],
+  }))
+}
 
 const flattenKanban = (kanban) =>
   Object.values(kanban?.columns ?? {}).flatMap((column) => column.tasks ?? [])
 
-const toTeamGroup = (team) => ({
+const TEAM_TONES = ['purple', 'pink', 'brand', 'neutral', 'success', 'warning']
+
+const toTeamGroup = (team, index) => ({
   id: team.id,
   name: team.name,
+  tone: TEAM_TONES[index % TEAM_TONES.length],
   progress: {
     ratio: toRatio(team.completion_percentage),
     completed: team.completed_tasks,
@@ -95,26 +127,37 @@ const toTeamGroup = (team) => ({
     ...toPerson(member),
     role: member.role_in_team,
     isLeader: member.is_leader,
-    tasksRatio: `${member.tasks_completed}/${member.tasks_total}`,
+    tasksRatio: `${member.tasks_completed ?? 0}/${member.tasks_total ?? 0}`,
+    progress: toRatio(member.progress_percentage),
   })),
 })
+
+const elapsedRatio = (indicator) => {
+  const total = Number(indicator?.total_days)
+  const remaining = Number(indicator?.days_remaining)
+  if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(remaining)) return 0
+  return Math.min(Math.max((total - remaining) / total, 0), 1)
+}
 
 const uniqueById = (people) => [...new Map(people.map((person) => [person.id, person])).values()]
 
 const STATUS_BARS = [
-  { key: 'pending', status: TASK_STATUS.todo },
-  { key: 'in_progress', status: TASK_STATUS['in-progress'] },
-  { key: 'in_review', status: TASK_STATUS['in-review'] },
-  { key: 'completed', status: TASK_STATUS.completed },
+  { key: 'pending', label: 'Pending', tone: 'neutral' },
+  { key: 'in_progress', label: 'In progress', tone: 'brand' },
+  { key: 'in_review', label: 'In review', tone: 'warning' },
+  { key: 'completed', label: 'Completed', tone: 'success' },
 ]
 
-export function getProjectDetail({ overview, teams, kanban, files }, { canManage }) {
+export function getProjectDetail({ overview, teams, kanban, files }, user) {
   const statistics = overview.tasks_statistics ?? {}
   const teamGroups = (teams ?? []).map(toTeamGroup)
   const directMembers = (overview.direct_members ?? []).map((member) => ({
     ...toPerson(member),
     role: member.role ?? member.job_title ?? 'Member',
   }))
+  const tasks = flattenKanban(kanban)
+    .map(toTaskRow)
+    .toSorted((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))
 
   return {
     id: overview.id,
@@ -128,24 +171,28 @@ export function getProjectDetail({ overview, teams, kanban, files }, { canManage
     deadline: toDateKey(overview.due_date_indicator?.deadline),
     isOverdue: Boolean(overview.due_date_indicator?.is_overdue),
     daysRemaining: overview.due_date_indicator?.days_remaining ?? null,
+    timeElapsed: elapsedRatio(overview.due_date_indicator),
     counts: overview.counts ?? {},
     progress: {
       ratio: toRatio(overview.progress_percentage),
       completed: statistics.completed ?? 0,
       total: statistics.total ?? 0,
     },
-    statusBreakdown: STATUS_BARS.map(({ key, status }) => ({
-      label: status.label,
-      tone: status.tone,
+    statusBreakdown: STATUS_BARS.map(({ key, label, tone }) => ({
+      label,
+      tone,
       value: statistics[key] ?? 0,
     })),
     chart: toMonthlySeries(overview.chart?.data ?? [], 'completed_tasks'),
+    chartYear: chartYearOf(overview),
+    chartYears: yearsAround(Number(todayKey().slice(0, 4))),
     members: uniqueById([...directMembers, ...teamGroups.flatMap((team) => team.members)]),
     teamIds: (overview.teams ?? []).map((team) => team.id),
     teams: teamGroups,
-    tasks: flattenKanban(kanban)
-      .map(toTaskRow)
-      .toSorted((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999')),
-    files: pageItems(files).map((file) => toFileRow(file, { canDelete: canManage })),
+    tasks,
+    taskColumns: toTaskColumns(tasks),
+    files: pageItems(files).map((file) =>
+      toFileRow(file, { canDelete: user.canManage || file.uploaded_by_id === user.id }),
+    ),
   }
 }

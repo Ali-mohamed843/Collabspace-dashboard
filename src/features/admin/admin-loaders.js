@@ -22,12 +22,16 @@ const TAB_LOADERS = {
     ),
   }),
   ai: async () => ({ settings: getAiSettingsView(await getAiSettings()) }),
-  audit: async (filters) => ({ audit: getAuditView(await listAuditLogs({ page: filters.page })) }),
+  audit: async (filters) => ({
+    audit: getAuditView(
+      await listAuditLogs({ page: filters.page, search: filters.search || undefined }),
+    ),
+  }),
 }
 
 export async function adminLoader({ request }) {
   const user = await loadCurrentUser()
-  if (!user.canManage) throw redirect(ROUTES.dashboard)
+  if (!user.isAdmin) throw redirect(ROUTES.dashboard)
   const filters = readAdminFilters(new URL(request.url).searchParams)
   return {
     filters,

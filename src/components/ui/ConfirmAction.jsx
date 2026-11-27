@@ -14,6 +14,7 @@ export function ConfirmAction({
   action,
   fields,
   icon = Trash2,
+  triggerClassName,
   onDone,
 }) {
   const [open, setOpen] = useState(false)
@@ -26,7 +27,12 @@ export function ConfirmAction({
 
   return (
     <>
-      <IconButton label={label} icon={icon} onClick={() => setOpen(true)} />
+      <IconButton
+        label={label}
+        icon={icon}
+        onClick={() => setOpen(true)}
+        className={triggerClassName}
+      />
       <Dialog open={open} title={title} onClose={() => setOpen(false)}>
         <fetcher.Form method="post" action={action} className="flex flex-col gap-4">
           {Object.entries(fields).map(([name, value]) => (

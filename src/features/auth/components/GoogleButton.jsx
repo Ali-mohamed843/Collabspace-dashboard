@@ -10,7 +10,7 @@ export function GoogleButton({ label, remember = true, next = null }) {
       <fetcher.Form method="post" action={ROUTES.googleStart}>
         <input type="hidden" name="remember" value={String(remember)} />
         {next ? <input type="hidden" name="next" value={next} /> : null}
-        <Button type="submit" variant="secondary" className="w-full" disabled={pending}>
+        <Button type="submit" variant="secondary" className="w-full rounded-full" disabled={pending}>
           <img src="/icons/google.svg" alt="" width="16" height="16" />
           {pending ? 'Opening Google…' : label}
         </Button>

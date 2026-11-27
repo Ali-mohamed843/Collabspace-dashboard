@@ -3,7 +3,6 @@ import { Tabs } from '@/components/ui'
 import { FilesTab } from '@/features/profile/components/FilesTab'
 import { OverviewTab } from '@/features/profile/components/OverviewTab'
 import { ProfileHeader } from '@/features/profile/components/ProfileHeader'
-import { SettingsTab } from '@/features/profile/components/SettingsTab'
 import { TasksTab } from '@/features/profile/components/TasksTab'
 import { getProfileTabs, resolveProfileTab } from '@/features/profile/profile-selectors'
 
@@ -16,7 +15,6 @@ export function ProfilePage() {
     overview: () => <OverviewTab overview={profile.overview} />,
     tasks: () => <TasksTab lists={profile.lists} />,
     files: () => <FilesTab files={profile.files} />,
-    settings: () => <SettingsTab settings={profile.settings} />,
   }
 
   return (

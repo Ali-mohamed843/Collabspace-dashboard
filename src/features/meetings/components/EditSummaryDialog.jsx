@@ -12,7 +12,7 @@ export function EditSummaryDialog({ open, onClose, meetingId, summary }) {
       title="Edit summary"
       description="One item per line in each list."
     >
-      <fetcher.Form method="post" className="flex flex-col gap-4">
+      <fetcher.Form noValidate method="post" className="flex flex-col gap-4">
         <input type="hidden" name="intent" value="update-summary" />
         <input type="hidden" name="meetingId" value={meetingId} />
         <input
@@ -25,7 +25,6 @@ export function EditSummaryDialog({ open, onClose, meetingId, summary }) {
           label="Summary"
           name="summary"
           rows={4}
-          required
           defaultValue={summary.text}
           error={fieldErrors.summary}
         />

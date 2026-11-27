@@ -24,7 +24,9 @@ export function ProjectDetailPage() {
 
   const panels = {
     overview: () => <ProjectOverviewTab project={project} />,
-    tasks: () => <ProjectTasksTab projectId={project.id} tasks={project.tasks} />,
+    tasks: () => (
+      <ProjectTasksTab projectId={project.id} columns={project.taskColumns} canManage={canManage} />
+    ),
     team: () => <ProjectTeamTab project={project} allTeams={allTeams} canManage={canManage} />,
     files: () => <ProjectFilesTab projectId={project.id} files={project.files} />,
   }

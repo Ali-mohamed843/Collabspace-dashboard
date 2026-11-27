@@ -1,10 +1,10 @@
 import { Gauge } from '@/components/charts'
-import { Card } from '@/components/ui'
+import { Card, ProgressBar } from '@/components/ui'
 import { SOFT_TONES } from '@/components/ui/tones'
 import { cx } from '@/lib/classes'
 import { formatPercent } from '@/lib/format'
 
-export function StatCard({ label, value, ratio, tone, caption, icon: Icon }) {
+export function StatCard({ label, value, ratio, tone, caption, share, fraction, icon: Icon }) {
   const isRate = ratio !== undefined
 
   return (
@@ -19,7 +19,8 @@ export function StatCard({ label, value, ratio, tone, caption, icon: Icon }) {
         {isRate ? (
           <Gauge
             value={ratio}
-            tone={tone}
+            tone="dark"
+            needle
             label={`${label} ${formatPercent(ratio)}`}
             className="w-16"
           />
@@ -30,6 +31,12 @@ export function StatCard({ label, value, ratio, tone, caption, icon: Icon }) {
         )}
       </div>
       <p className="text-xs text-gray-500">{caption}</p>
+      {share !== undefined ? (
+        <div className="flex items-center gap-3">
+          <ProgressBar value={share} tone={tone} label={`${label}: ${fraction}`} />
+          <span className="text-xs whitespace-nowrap text-gray-600">{fraction}</span>
+        </div>
+      ) : null}
     </Card>
   )
 }

@@ -7,7 +7,8 @@ export const listProjects = ({ search, status, priority, page, perPage = 15 } = 
     query: { search, status, priority, page, per_page: perPage, sort: 'newest' },
   })
 
-export const getProjectOverview = (projectId) => request(`${projectPath(projectId)}/overview`)
+export const getProjectOverview = (projectId, { year } = {}) =>
+  request(`${projectPath(projectId)}/overview`, { query: { year } })
 
 export const getProjectTeams = (projectId) => request(`${projectPath(projectId)}/teams`)
 

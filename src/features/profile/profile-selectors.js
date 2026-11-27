@@ -7,7 +7,6 @@ const TABS = [
   { value: 'overview', label: 'Overview' },
   { value: 'tasks', label: 'Tasks' },
   { value: 'files', label: 'Files' },
-  { value: 'settings', label: 'Settings' },
 ]
 
 export const getProfileTabs = () => TABS
@@ -66,15 +65,65 @@ export function getProfileView({ user, tasks, files, report, activity }) {
     files: pageItems(files).map((file) =>
       toFileRow(file, { canDelete: file.uploaded_by_id === user.id }),
     ),
-    settings: {
-      name: user.name,
-      email: user.email,
-      phone: user.phone ?? '',
-      jobTitle: user.jobTitle ?? '',
-      yearsOfExperience: user.yearsOfExperience ?? 0,
-      about: user.about ?? '',
-      hasAvatar: Boolean(user.avatarUrl),
-      user,
-    },
   }
+}
+
+const currentProjectsOf = (tasks) => {
+  const rows = (tasks?.data ?? []).map(toTaskRow)
+  const open = rows.filter((task) => task.status.apiValue !== 'Completed')
+  const names = [...new Set((open.length > 0 ? open : rows).map((task) => task.projectName))]
+  return names.filter((name) => name !== 'No project').join(', ')
+}
+
+const toStatusLabel = (status) => {
+  const text = String(status ?? '')
+    .replaceAll('_', ' ')
+    .trim()
+  return text ? text[0].toUpperCase() + text.slice(1) : ''
+}
+
+export const getEditProfileView = ({ user, tasks }) => ({
+  user,
+  name: user.name,
+  email: user.email,
+  phone: user.phone ?? '',
+  status: toStatusLabel(user.status),
+  jobTitle: user.jobTitle ?? '',
+  yearsOfExperience: user.yearsOfExperience ?? 0,
+  about: user.about ?? '',
+  currentWork: user.currentProject ?? currentProjectsOf(tasks),
+  hasAvatar: Boolean(user.avatarUrl),
+})
+
+const PHONE_COUNTRIES = [
+  { code: 'EG', name: 'Egypt', dial: '20' },
+  { code: 'SA', name: 'Saudi Arabia', dial: '966' },
+  { code: 'AE', name: 'United Arab Emirates', dial: '971' },
+  { code: 'KW', name: 'Kuwait', dial: '965' },
+  { code: 'QA', name: 'Qatar', dial: '974' },
+  { code: 'GB', name: 'United Kingdom', dial: '44' },
+  { code: 'DE', name: 'Germany', dial: '49' },
+  { code: 'FR', name: 'France', dial: '33' },
+  { code: 'US', name: 'United States', dial: '1' },
+]
+
+const BY_LONGEST_DIAL = PHONE_COUNTRIES.toSorted((a, b) => b.dial.length - a.dial.length)
+
+export const getPhoneCountries = () => PHONE_COUNTRIES
+
+export function splitPhone(phone) {
+  const raw = String(phone ?? '').trim()
+  const digits = raw.replace(/\D/g, '')
+  if (raw.startsWith('+')) {
+    const country = BY_LONGEST_DIAL.find((candidate) => digits.startsWith(candidate.dial))
+    if (country) return { country: country.code, number: digits.slice(country.dial.length) }
+  }
+  return { country: PHONE_COUNTRIES[0].code, number: digits.replace(/^0+/, '') }
+}
+
+export const joinPhone = (countryCode, number) => {
+  const digits = String(number ?? '').replace(/\D/g, '')
+  if (!digits) return ''
+  const country = PHONE_COUNTRIES.find((candidate) => candidate.code === countryCode)
+  return `+${country?.dial ?? ''}${digits}`
 }

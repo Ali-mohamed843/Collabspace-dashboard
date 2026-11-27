@@ -38,7 +38,7 @@ export function VerifyCodeForm({
         </button>
         <ResendCodeButton codeSentAt={codeSentAt} onResend={onResend} disabled={pending} />
       </div>
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button type="submit" className="w-full rounded-full" disabled={pending}>
         {pending ? 'Checking…' : 'Continue'}
       </Button>
     </form>

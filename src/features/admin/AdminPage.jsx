@@ -11,13 +11,16 @@ export function AdminPage() {
   const { filters } = data
 
   const setParam = (key, value) =>
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current)
-      if (value) next.set(key, value)
-      else next.delete(key)
-      if (key !== 'page') next.delete('page')
-      return next
-    })
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        if (value) next.set(key, value)
+        else next.delete(key)
+        if (key !== 'page') next.delete('page')
+        return next
+      },
+      { replace: key === 'search' },
+    )
 
   return (
     <>
@@ -50,7 +53,7 @@ export function AdminPage() {
           <AiSettingsPanel settings={data.settings} canEdit={data.isAdmin} />
         ) : null}
         {filters.tab === 'audit' ? (
-          <AuditLogPanel audit={data.audit} onPage={(page) => setParam('page', String(page))} />
+          <AuditLogPanel audit={data.audit} search={filters.search} onFilter={setParam} />
         ) : null}
       </div>
     </>

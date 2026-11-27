@@ -7,15 +7,15 @@ import { UserMenu } from '@/components/layout/UserMenu'
 
 export function TopNav() {
   return (
-    <header className="sticky top-0 z-20 border-b border-gray-100 bg-surface/90 backdrop-blur">
-      <div className="mx-auto flex min-h-16 w-full max-w-app flex-wrap items-center gap-x-4 px-4 sm:px-6 lg:px-8">
-        <Link to={ROUTES.dashboard} className="text-lg font-bold tracking-tight text-gray-900">
+    <header className="sticky top-0 z-20 bg-surface/95 shadow-card backdrop-blur">
+      <div className="mx-auto flex min-h-20 w-full max-w-app flex-wrap items-center gap-x-6 px-4 sm:px-6 lg:px-8 xl:px-16">
+        <Link to={ROUTES.dashboard} className="text-xl font-semibold tracking-tight text-gray-900">
           Collabspace
         </Link>
-        <div className="order-last w-full pb-3 md:order-none md:w-auto md:pb-0">
+        <div className="order-last w-full pb-3 xl:order-none xl:w-auto xl:pb-0">
           <NavTabs />
         </div>
-        <div className="ml-auto flex h-16 items-center gap-2">
+        <div className="ml-auto flex h-20 items-center gap-3">
           <GlobalSearch />
           <NotificationsMenu />
           <UserMenu />

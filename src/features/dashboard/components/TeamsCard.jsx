@@ -5,10 +5,10 @@ import { pluralize } from '@/lib/format'
 
 export function TeamsCard({ teams }) {
   return (
-    <Card>
+    <Card className="flex min-h-0 flex-col">
       <CardHeader title="Teams" />
       {teams.length === 0 ? <CardEmptyText>You aren't in a team yet.</CardEmptyText> : null}
-      <ul className="flex flex-col gap-3">
+      <ul className="-mr-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-2">
         {teams.map((team) => (
           <li key={team.id} className="flex items-center gap-3">
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-purple-50 text-purple-700">

@@ -11,7 +11,6 @@ import {
   getProjectFilterOptions,
   getProjectFormOptions,
 } from '@/features/projects/projects-selectors'
-import { pluralize } from '@/lib/format'
 
 const CLOSED = { open: false, project: null }
 
@@ -22,56 +21,65 @@ export function ProjectsPage() {
   const [dialog, setDialog] = useState(CLOSED)
 
   const updateParam = (key, value) =>
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current)
-      if (value) next.set(key, value)
-      else next.delete(key)
-      if (key !== 'page') next.delete('page')
-      return next
-    })
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        if (value) next.set(key, value)
+        else next.delete(key)
+        if (key !== 'page') next.delete('page')
+        return next
+      },
+      { replace: key === 'search' },
+    )
 
   return (
     <>
       <PageHeader
         title="All Projects"
-        description={pluralize(pagination.total, 'project')}
         actions={
           canManage ? (
-            <Button onClick={() => setDialog({ open: true, project: null })}>
-              <Plus className="size-4" aria-hidden="true" />
+            <Button
+              className="rounded-full px-5"
+              onClick={() => setDialog({ open: true, project: null })}
+            >
               Add Project
+              <Plus className="size-4" aria-hidden="true" />
             </Button>
           ) : null
         }
       />
-      <Card padded={false} className="overflow-hidden">
-        <ProjectFilters
-          filters={filters}
-          options={getProjectFilterOptions()}
-          onChange={updateParam}
+      <ProjectFilters
+        filters={filters}
+        options={getProjectFilterOptions()}
+        onChange={updateParam}
+      />
+      {rows.length > 0 ? (
+        <ProjectsTable
+          rows={rows}
+          canManage={canManage}
+          canDelete={isAdmin}
+          onEdit={(project) => setDialog({ open: true, project })}
         />
-        {rows.length > 0 ? (
-          <ProjectsTable
-            rows={rows}
-            canManage={canManage}
-            canDelete={isAdmin}
-            onEdit={(project) => setDialog({ open: true, project })}
-          />
-        ) : (
+      ) : (
+        <Card>
           <EmptyState
             icon={FolderSearch}
             title="No projects found"
             description="Try a different search or clear the filters."
           />
-        )}
-        <Pagination
-          label="Project pages"
-          page={pagination.page}
-          lastPage={pagination.lastPage}
-          total={pagination.total}
-          onChange={(page) => updateParam('page', String(page))}
-        />
-      </Card>
+        </Card>
+      )}
+      {pagination.lastPage > 1 ? (
+        <Card padded={false} className="mt-2 overflow-hidden">
+          <Pagination
+            label="Project pages"
+            page={pagination.page}
+            lastPage={pagination.lastPage}
+            total={pagination.total}
+            onChange={(page) => updateParam('page', String(page))}
+          />
+        </Card>
+      ) : null}
       {canManage ? (
         <ProjectFormDialog
           key={dialog.project?.id ?? 'new'}

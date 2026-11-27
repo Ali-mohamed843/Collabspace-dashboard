@@ -14,7 +14,10 @@ export function ProgressBar({ value, tone = 'brand', label, className }) {
       className={cx('h-1.5 w-full overflow-hidden rounded-full bg-gray-100', className)}
     >
       <div
-        className={cx('h-full origin-left rounded-full transition-transform', SOLID_TONES[tone])}
+        className={cx(
+          'h-full origin-left animate-chart-grow-x rounded-full',
+          SOLID_TONES[tone] ?? SOLID_TONES.brand,
+        )}
         style={{ transform: `scaleX(${clamped})` }}
       />
     </div>

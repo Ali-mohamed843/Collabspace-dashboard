@@ -4,6 +4,7 @@ import { getProjectOverview, getProjectTeams, listProjects } from '@/api/project
 import { listTeams } from '@/api/teams-api'
 import { getKanban } from '@/api/tasks-api'
 import {
+  getProjectChart,
   getProjectDetail,
   getProjectsView,
   readProjectFilters,
@@ -36,4 +37,10 @@ export async function projectDetailLoader({ params }) {
     project: getProjectDetail({ overview, teams, kanban, files }, user),
     allTeams: toTeamOptions(allTeams),
   }
+}
+
+export async function projectChartLoader({ params, request }) {
+  const year = new URL(request.url).searchParams.get('year') ?? ''
+  const overview = await getProjectOverview(params.projectId, { year })
+  return { projectId: params.projectId, ...getProjectChart(overview, year) }
 }

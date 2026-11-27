@@ -6,14 +6,13 @@ export function EditMessageDialog({ message, onClose }) {
   return (
     <Dialog open={Boolean(message)} onClose={onClose} title="Edit message">
       {message ? (
-        <fetcher.Form method="post" className="flex flex-col gap-4">
+        <fetcher.Form noValidate method="post" className="flex flex-col gap-4">
           <input type="hidden" name="intent" value="edit" />
           <input type="hidden" name="messageId" value={message.id} />
           <FormAlert>{formError}</FormAlert>
           <Textarea
             label="Message"
             name="message"
-            required
             defaultValue={message.text}
             error={fieldErrors.message}
           />

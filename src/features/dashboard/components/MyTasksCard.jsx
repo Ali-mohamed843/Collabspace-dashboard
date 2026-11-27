@@ -5,10 +5,10 @@ import { formatShortDate } from '@/lib/format'
 
 export function MyTasksCard({ tasks }) {
   return (
-    <Card>
+    <Card className="flex min-h-0 flex-col">
       <CardHeader title="My Tasks" action={<TextLink to={ROUTES.tasks}>View all</TextLink>} />
       {tasks.length === 0 ? <CardEmptyText>No open tasks assigned to you.</CardEmptyText> : null}
-      <ul className="flex flex-col gap-3">
+      <ul className="-mr-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-2">
         {tasks.map((task) => (
           <li key={task.id} className="rounded-control border border-gray-100 p-3">
             <div className="flex items-start justify-between gap-2">

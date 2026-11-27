@@ -5,8 +5,8 @@ import { ROUTES } from '@/app/routes'
 import {
   getKanbanCards,
   readTaskFilters,
-  toAssigneeOptions,
   toProjectOptions,
+  toTeamPeople,
 } from '@/features/tasks/tasks-selectors'
 
 const loadBoard = (projectId) => Promise.all([getKanban(projectId), getProjectTeams(projectId)])
@@ -33,6 +33,6 @@ export async function tasksLoader({ request }) {
     projects,
     projectId,
     cards: getKanbanCards(kanban),
-    assignees: toAssigneeOptions(teams),
+    assignees: toTeamPeople(teams),
   }
 }

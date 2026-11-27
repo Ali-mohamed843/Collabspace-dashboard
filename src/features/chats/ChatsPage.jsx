@@ -19,9 +19,11 @@ export function ChatsPage() {
   useChatPolling(Boolean(thread))
 
   return (
-    <Card padded={false} className="grid h-chat grid-cols-1 overflow-hidden lg:grid-cols-chat">
-      <aside
-        className={cx('min-h-0 border-gray-100 lg:block lg:border-r', chatId ? 'hidden' : 'block')}
+    <div className="grid h-chat grid-cols-1 gap-4 lg:grid-cols-chat">
+      <Card
+        as="aside"
+        padded={false}
+        className={cx('min-h-0 overflow-hidden lg:block', chatId ? 'hidden' : 'block')}
       >
         <ChatList
           chats={filterChatRooms(rooms, { query })}
@@ -29,13 +31,13 @@ export function ChatsPage() {
           filters={filters}
           onFilterChange={(key, value) => setFilters((current) => ({ ...current, [key]: value }))}
         />
-      </aside>
+      </Card>
       <section
         aria-label="Conversation"
         className={cx('min-h-0 lg:block', chatId ? 'block' : 'hidden')}
       >
         <ThreadPane thread={thread} missing={missing} formatTimestamp={formatChatTimestamp} />
       </section>
-    </Card>
+    </div>
   )
 }

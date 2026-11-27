@@ -1,18 +1,32 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useFetcher, useNavigate } from 'react-router'
-import { FileText, FolderKanban, Search, UserRound, UsersRound, X } from 'lucide-react'
+import {
+  CalendarDays,
+  FileText,
+  FolderKanban,
+  ListChecks,
+  Search,
+  UserRound,
+  UsersRound,
+  X,
+} from 'lucide-react'
 import { ROUTES } from '@/app/routes'
+import { SearchResultItem } from '@/components/layout/SearchResultItem'
 import { IconButton } from '@/components/ui'
+import { TEXT_TONES } from '@/components/ui/tones'
 import { cx } from '@/lib/classes'
 
 const MIN_QUERY_LENGTH = 2
 const DEBOUNCE_MS = 250
-const GROUP_ICONS = {
-  projects: FolderKanban,
-  teams: UsersRound,
-  files: FileText,
-  people: UserRound,
+const GROUP_LOOKS = {
+  projects: { icon: FolderKanban, tone: 'brand' },
+  users: { icon: UserRound, tone: 'success' },
+  tasks: { icon: ListChecks, tone: 'purple' },
+  meetings: { icon: CalendarDays, tone: 'warning' },
+  teams: { icon: UsersRound, tone: 'pink' },
+  files: { icon: FileText, tone: 'neutral' },
 }
+const FALLBACK_LOOK = { icon: Search, tone: 'neutral' }
 
 export function GlobalSearch() {
   const fetcher = useFetcher({ key: 'global-search' })
@@ -23,11 +37,15 @@ export function GlobalSearch() {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [filter, setFilter] = useState('all')
   const load = fetcher.load
   const trimmed = query.trim()
   const ready = trimmed.length >= MIN_QUERY_LENGTH
   const fresh = fetcher.data?.query === trimmed
-  const groups = ready && fresh ? fetcher.data.groups : []
+  const allGroups = ready && fresh ? fetcher.data.groups : []
+  const total = ready && fresh ? fetcher.data.total : 0
+  const filtered = allGroups.filter((group) => group.id === filter)
+  const groups = filtered.length > 0 ? filtered : allGroups
   const items = groups.flatMap((group) => group.items)
   const positions = new Map(items.map((item, position) => [item.id, position]))
   const loading = ready && (!fresh || fetcher.state !== 'idle')
@@ -89,7 +107,7 @@ export function GlobalSearch() {
         }}
       >
         <label className="relative flex items-center">
-          <span className="sr-only">Search projects, teams, files and people</span>
+          <span className="sr-only">Search projects, tasks, meetings, teams, files and people</span>
           <Search
             className="pointer-events-none absolute left-3 size-4 text-gray-400"
             aria-hidden="true"
@@ -109,12 +127,29 @@ export function GlobalSearch() {
             onChange={(event) => {
               setQuery(event.target.value)
               setActive(0)
+              setFilter('all')
               setOpen(true)
             }}
             onFocus={() => setOpen(true)}
             onKeyDown={onKeyDown}
-            className="h-10 w-full rounded-control border border-gray-200 bg-surface pr-9 pl-9 text-sm text-gray-900 shadow-popover placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 md:shadow-none"
+            className="h-10 w-full rounded-full border-2 border-transparent bg-nav-pill pr-9 pl-9 text-sm text-gray-900 shadow-popover placeholder:text-gray-900 focus:border-brand-500 focus:bg-surface focus:outline-none md:shadow-none [&::-webkit-search-cancel-button]:hidden"
           />
+          {query ? (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                setQuery('')
+                inputRef.current?.focus()
+              }}
+              className={cx(
+                'absolute grid size-6 place-items-center rounded-full text-brand-600 hover:bg-brand-50',
+                mobileOpen ? 'right-9' : 'right-2',
+              )}
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          ) : null}
           {mobileOpen ? (
             <button
               type="button"
@@ -127,58 +162,95 @@ export function GlobalSearch() {
           ) : null}
         </label>
         {showPanel ? (
-          <div
-            id={listboxId}
-            role="listbox"
-            aria-label="Search results"
-            className="absolute right-0 left-0 z-30 mt-2 max-h-96 overflow-y-auto rounded-card border border-gray-100 bg-surface p-1.5 shadow-popover md:left-auto md:w-96"
-          >
-            {groups.map((group) => {
-              const Icon = GROUP_ICONS[group.id] ?? Search
-              return (
-                <div key={group.id} role="group" aria-label={group.label} className="py-1">
-                  <p className="px-3 py-1 text-2xs font-semibold tracking-wide text-gray-400 uppercase">
-                    {group.label}
+          <div className="absolute right-0 left-0 z-30 mt-2 overflow-hidden rounded-card border border-gray-100 bg-surface shadow-popover md:right-auto md:w-[min(30rem,calc(100vw-2rem))]">
+            {allGroups.length > 0 ? (
+              <div className="border-b border-gray-100 px-4 pt-3 pb-2">
+                <div className="mb-2.5 flex items-baseline justify-between gap-3">
+                  <p className="text-sm font-semibold text-gray-900" role="status">
+                    Found {total} {total === 1 ? 'result' : 'results'}
                   </p>
-                  {group.items.map((item) => {
-                    const position = positions.get(item.id)
+                  <p className="text-xs text-gray-400">Scroll to explore</p>
+                </div>
+                <div
+                  role="group"
+                  aria-label="Filter results"
+                  className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+                >
+                  {[{ id: 'all', label: 'All', count: total }, ...allGroups].map((group) => {
+                    const selected =
+                      group.id === 'all' ? filtered.length === 0 : filter === group.id
                     return (
-                      <div
-                        key={item.id}
-                        id={item.id}
-                        role="option"
-                        aria-selected={position === active}
-                        tabIndex={-1}
-                        onMouseEnter={() => setActive(position)}
+                      <button
+                        key={group.id}
+                        type="button"
+                        aria-pressed={selected}
                         onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => go(item)}
+                        onClick={() => {
+                          setFilter(group.id)
+                          setActive(0)
+                        }}
                         className={cx(
-                          'flex cursor-pointer items-center gap-3 rounded-control px-3 py-2',
-                          position === active ? 'bg-brand-50' : 'hover:bg-gray-50',
+                          'shrink-0 rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition-colors',
+                          selected
+                            ? 'border-brand-500 bg-brand-500 font-medium text-white'
+                            : 'border-gray-200 text-gray-700 hover:bg-gray-50',
                         )}
                       >
-                        <Icon className="size-4 shrink-0 text-gray-400" aria-hidden="true" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-gray-900">
-                            {item.title}
-                          </span>
-                          {item.subtitle ? (
-                            <span className="block truncate text-xs text-gray-500">
-                              {item.subtitle}
-                            </span>
-                          ) : null}
-                        </span>
-                      </div>
+                        {group.label} ({group.count})
+                      </button>
                     )
                   })}
                 </div>
-              )
-            })}
-            {items.length === 0 ? (
-              <p role="status" className="px-3 py-6 text-center text-sm text-gray-500">
-                {loading ? 'Searching…' : `No results for "${trimmed}".`}
-              </p>
+              </div>
             ) : null}
+            <div
+              id={listboxId}
+              role="listbox"
+              aria-label="Search results"
+              className="max-h-[28rem] overflow-y-auto p-1.5"
+            >
+              {groups.map((group, groupIndex) => {
+                const look = GROUP_LOOKS[group.id] ?? FALLBACK_LOOK
+                const Icon = look.icon
+                return (
+                  <div
+                    key={group.id}
+                    role="group"
+                    aria-label={group.label}
+                    className={cx('py-1', groupIndex > 0 && 'mt-1 border-t border-gray-100 pt-2')}
+                  >
+                    <p
+                      className={cx(
+                        'flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold tracking-wide uppercase',
+                        TEXT_TONES[look.tone],
+                      )}
+                    >
+                      <Icon className="size-3.5" aria-hidden="true" />
+                      {group.label} ({group.count})
+                    </p>
+                    {group.items.map((item) => {
+                      const position = positions.get(item.id)
+                      return (
+                        <SearchResultItem
+                          key={item.id}
+                          item={item}
+                          icon={Icon}
+                          tone={look.tone}
+                          active={position === active}
+                          onHover={() => setActive(position)}
+                          onChoose={() => go(item)}
+                        />
+                      )
+                    })}
+                  </div>
+                )
+              })}
+              {items.length === 0 ? (
+                <p role="status" className="px-3 py-6 text-center text-sm text-gray-500">
+                  {loading ? 'Searching…' : `No results for "${trimmed}".`}
+                </p>
+              ) : null}
+            </div>
           </div>
         ) : null}
       </div>

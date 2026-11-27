@@ -33,6 +33,7 @@ export function ProjectsProgressCard({ options }) {
             values={series.values}
             tone="success"
             label="Project progress percentage per month"
+            valueLabel="Progress (%)"
           />
         </div>
       ) : (

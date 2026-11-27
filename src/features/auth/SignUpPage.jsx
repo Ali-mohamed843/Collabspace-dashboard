@@ -59,7 +59,7 @@ export function SignUpPage() {
           checked={remember}
           onChange={(event) => setRemember(event.target.checked)}
         />
-        <Button type="submit" className="w-full" disabled={pending}>
+        <Button type="submit" className="w-full rounded-full" disabled={pending}>
           {pending ? 'Creating account…' : 'Sign up'}
         </Button>
       </form>

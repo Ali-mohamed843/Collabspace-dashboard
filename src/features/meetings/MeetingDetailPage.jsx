@@ -11,6 +11,7 @@ import {
   getMeetingDetailTabs,
   getPriorityOptions,
   resolveMeetingDetailTab,
+  getDurationOptions,
 } from '@/features/meetings/meetings-selectors'
 import { formatLongDate, formatTime } from '@/lib/format'
 
@@ -94,6 +95,7 @@ export function MeetingDetailPage() {
           onClose={() => setEditing(false)}
           meeting={meeting}
           projects={[{ value: String(meeting.projectId), label: meeting.projectName }]}
+          durations={getDurationOptions()}
           action={ROUTES.meeting(meeting.id)}
         />
       ) : null}

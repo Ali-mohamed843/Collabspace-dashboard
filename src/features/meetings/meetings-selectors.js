@@ -11,6 +11,19 @@ const DAY_SPAN = DAY_END_HOUR - DAY_START_HOUR
 const WEEK_KEY = /^\d{4}-\d{2}-\d{2}$/
 const TIME_LENGTH = 5
 
+const toMinutes = (clock) => {
+  const [hours, minutes] = String(clock ?? '')
+    .split(':')
+    .map(Number)
+  return Number.isFinite(hours) && Number.isFinite(minutes) ? hours * 60 + minutes : null
+}
+
+const minutesBetween = (start, end) => {
+  const from = toMinutes(start)
+  const to = toMinutes(end)
+  return from === null || to === null || to <= from ? 30 : to - from
+}
+
 const DETAIL_TABS = [
   { value: 'summary', label: 'AI Summary' },
   { value: 'agenda', label: 'Agenda' },
@@ -43,6 +56,34 @@ const toEvent = (meeting) => {
     attendees: (meeting.participants ?? []).map(toPerson),
     offset: (start - DAY_START_HOUR) / DAY_SPAN,
     length: Math.max(end - start, 0.5) / DAY_SPAN,
+    compact: hoursOf(endsAt) - hoursOf(startsAt) < 1,
+  }
+}
+
+export const getSearchableMeetings = (meetingsPayload) =>
+  pageItems(meetingsPayload).map((meeting) => ({
+    ...toEvent(meeting),
+    searchText: [meeting.title, meeting.description, meeting.project?.name]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase(),
+  }))
+
+export function findMeetings(meetings, query) {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return null
+  const today = todayKey()
+  const matches = meetings
+    .filter((meeting) => meeting.searchText.includes(needle))
+    .toSorted((a, b) => b.startsAt.localeCompare(a.startsAt))
+  const byDay = groupBy(matches, (meeting) => meeting.dateKey)
+  return {
+    total: matches.length,
+    days: [...byDay.entries()].map(([dateKey, events]) => ({
+      dateKey,
+      isToday: dateKey === today,
+      events,
+    })),
   }
 }
 
@@ -115,6 +156,7 @@ export const getMeetingDetail = (meeting) => ({
   dateKey: toDateKey(meeting.meeting_date),
   startTime: String(meeting.start_time ?? '').slice(0, TIME_LENGTH),
   endTime: String(meeting.end_time ?? '').slice(0, TIME_LENGTH),
+  durationMinutes: minutesBetween(meeting.start_time, meeting.end_time),
   startsAt: toDateTime(meeting.meeting_date, meeting.start_time),
   endsAt: toDateTime(meeting.meeting_date, meeting.end_time),
   meetingLink: meeting.meeting_link ?? '',
@@ -129,6 +171,14 @@ export const getMeetingDetail = (meeting) => ({
 })
 
 export const getPriorityOptions = () => optionsOf(PRIORITY)
+
+const DURATIONS = [15, 30, 45, 60, 90, 120]
+
+export const getDurationOptions = () =>
+  DURATIONS.map((minutes) => ({
+    value: String(minutes),
+    label: minutes < 60 ? `${minutes} min` : `${minutes / 60} hour${minutes > 60 ? 's' : ''}`,
+  }))
 
 export const toProjectOptions = (payload, anyLabel) => [
   ...(anyLabel ? [{ value: '', label: anyLabel }] : []),

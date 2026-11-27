@@ -21,7 +21,7 @@ export function RequestCodeForm({ initialEmail, formError, serverErrors, pending
         placeholder="Your email"
         {...field('email')}
       />
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button type="submit" className="w-full rounded-full" disabled={pending}>
         {pending ? 'Sending…' : 'Send code'}
       </Button>
     </form>

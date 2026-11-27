@@ -24,26 +24,19 @@ export function UserFormDialog({ open, onClose, user, roleOptions, statusOptions
           : 'The user can sign in right away with this email and password.'
       }
     >
-      <fetcher.Form method="post" className="flex flex-col gap-4">
+      <fetcher.Form noValidate method="post" className="flex flex-col gap-4">
         <input type="hidden" name="intent" value={editing ? 'update-user' : 'create-user'} />
         {editing ? <input type="hidden" name="userId" value={user.id} /> : null}
         <FormAlert>{formError}</FormAlert>
         {editing ? null : (
           <>
-            <TextField
-              label="Full name *"
-              name="name"
-              icon={UserRound}
-              required
-              error={fieldErrors.name}
-            />
+            <TextField label="Full name *" name="name" icon={UserRound} error={fieldErrors.name} />
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 label="Email *"
                 name="email"
                 type="email"
                 icon={Mail}
-                required
                 autoComplete="off"
                 error={fieldErrors.email}
               />
@@ -52,8 +45,6 @@ export function UserFormDialog({ open, onClose, user, roleOptions, statusOptions
                 name="password"
                 type="password"
                 icon={LockKeyhole}
-                required
-                minLength={8}
                 autoComplete="new-password"
                 error={fieldErrors.password}
               />

@@ -7,13 +7,13 @@ import { formatShortDate, formatTime } from '@/lib/format'
 
 export function UpcomingMeetingsCard({ meetings }) {
   return (
-    <Card>
+    <Card className="flex min-h-0 flex-col">
       <CardHeader
         title="Upcoming meetings"
         action={<TextLink to={ROUTES.meetings}>View all</TextLink>}
       />
       {meetings.length === 0 ? <CardEmptyText>No upcoming meetings.</CardEmptyText> : null}
-      <ul className="flex flex-col gap-3">
+      <ul className="-mr-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-2">
         {meetings.map((meeting) => (
           <li key={meeting.id} className="rounded-control border border-gray-100 p-3">
             <div className="flex items-center justify-between gap-2">

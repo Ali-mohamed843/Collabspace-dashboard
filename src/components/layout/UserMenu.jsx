@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { Form, Link, useRouteLoaderData } from 'react-router'
-import { LogOut, UserRound } from 'lucide-react'
+import { LogOut, Pencil, UserRound } from 'lucide-react'
 import { ROUTE_IDS, ROUTES } from '@/app/routes'
 import { Avatar } from '@/components/ui'
 
@@ -45,12 +45,23 @@ export function UserMenu() {
           id={panelId}
           className="absolute right-0 z-30 mt-2 w-52 rounded-card border border-gray-100 bg-surface p-1.5 shadow-popover"
         >
-          <p className="truncate px-3 py-2 text-xs text-gray-500">{user.email}</p>
+          <div className="px-3 py-2">
+            <p className="truncate text-sm font-semibold text-gray-900">{user.name}</p>
+            <p className="truncate text-xs text-gray-500">{user.email}</p>
+          </div>
           <Link to={ROUTES.profile} onClick={close} className={ITEM_CLASSES}>
             <UserRound className="size-4" aria-hidden="true" />
             Profile
           </Link>
-          <Form method="post" action={ROUTES.signOut}>
+          <Link to={ROUTES.editProfile} onClick={close} className={ITEM_CLASSES}>
+            <Pencil className="size-4" aria-hidden="true" />
+            Edit profile
+          </Link>
+          <Form
+            method="post"
+            action={ROUTES.signOut}
+            className="mt-1 border-t border-gray-100 pt-1"
+          >
             <button type="submit" className={ITEM_CLASSES}>
               <LogOut className="size-4" aria-hidden="true" />
               Sign out

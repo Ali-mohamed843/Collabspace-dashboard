@@ -18,6 +18,8 @@ export const toSessionUser = (payload) => {
     phone: user.phone ?? null,
     yearsOfExperience: user.years_of_experience ?? null,
     avatarUrl: user.avatar_url ?? null,
+    status: user.available_status ?? user.status ?? null,
+    currentProject: user.current_project?.name ?? null,
     createdAt: user.created_at ?? null,
     tone: toneForId(user.id),
   }

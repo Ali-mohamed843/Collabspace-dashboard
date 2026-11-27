@@ -1,13 +1,31 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { ROUTES } from '@/app/routes'
-import { Badge, Card, CardHeader, ProgressBar } from '@/components/ui'
+import { Badge, Card, CardHeader, LiveSearchInput, ProgressBar } from '@/components/ui'
 import { formatFullDate, formatPercent } from '@/lib/format'
+import { filterByText } from '@/lib/text-search'
 
 export function ProjectsHealthTable({ projects }) {
+  const [query, setQuery] = useState('')
+  const visible = filterByText(
+    projects,
+    query,
+    (project) => `${project.name} ${project.status.label}`,
+  )
   return (
     <Card padded={false} className="overflow-hidden">
       <div className="px-5 pt-5">
-        <CardHeader title="Projects health" />
+        <CardHeader
+          title="Projects health"
+          action={
+            <LiveSearchInput
+              label="Search projects"
+              value={query}
+              onSearch={setQuery}
+              className="w-48 sm:w-64"
+            />
+          }
+        />
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-2xl text-left text-sm">
@@ -21,7 +39,7 @@ export function ProjectsHealthTable({ projects }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {projects.map((project) => (
+            {visible.map((project) => (
               <tr key={project.id}>
                 <th scope="row" className="px-5 py-3 font-medium text-gray-900">
                   <Link to={ROUTES.project(project.id)} className="hover:text-brand-600">

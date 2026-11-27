@@ -2,7 +2,12 @@ import { CalendarEvent } from '@/features/meetings/components/CalendarEvent'
 import { cx } from '@/lib/classes'
 import { formatDayNumber, formatWeekday } from '@/lib/format'
 
+const coversHour = (event, index, span) =>
+  event.offset < (index + 1) / span && event.offset + event.length > index / span
+
 export function WeekCalendar({ week }) {
+  const span = week.hours.length - 1
+
   return (
     <div className="grid grid-cols-calendar">
       <div />
@@ -35,8 +40,19 @@ export function WeekCalendar({ week }) {
           aria-label={`${formatWeekday(day.dateKey)} ${formatDayNumber(day.dateKey)}`}
           className={cx('relative border-l border-gray-100', day.isToday && 'bg-brand-50')}
         >
-          {week.hours.slice(0, -1).map((hour) => (
-            <div key={hour} className="h-calendar-hour border-b border-dashed border-gray-100" />
+          {week.hours.slice(0, -1).map((hour, index) => (
+            <div
+              key={hour}
+              className="grid h-calendar-hour place-items-center border-b border-dashed border-gray-100"
+            >
+              {day.events.some((event) => coversHour(event, index, span)) ? null : (
+                <span aria-hidden="true" className="text-center text-xs leading-4 text-gray-400">
+                  {formatWeekday(day.dateKey)}
+                  <br />
+                  {formatDayNumber(day.dateKey)}
+                </span>
+              )}
+            </div>
           ))}
           {day.events.map((event) => (
             <CalendarEvent key={event.id} event={event} positioned />

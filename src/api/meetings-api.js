@@ -4,9 +4,9 @@ const AI_TIMEOUT_MS = 60000
 
 const meetingPath = (meetingId) => `/meetings/${encodeURIComponent(meetingId)}`
 
-export const listMeetings = ({ projectId, timeFilter, page, perPage = 100 } = {}) =>
+export const listMeetings = ({ projectId, timeFilter, search, page, perPage = 100 } = {}) =>
   requestPage('/meetings', {
-    query: { project_id: projectId, time_filter: timeFilter, page, per_page: perPage },
+    query: { project_id: projectId, time_filter: timeFilter, search, page, per_page: perPage },
   })
 
 export const getMeeting = (meetingId) => request(meetingPath(meetingId))

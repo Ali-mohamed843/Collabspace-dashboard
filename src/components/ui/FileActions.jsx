@@ -26,6 +26,7 @@ export function FileActions({ file, canDelete = false }) {
           description={`"${file.name}" will be removed for everyone. This can't be undone.`}
           action={ROUTES.file(file.id)}
           fields={{ intent: 'delete' }}
+          triggerClassName="text-danger-500 hover:bg-danger-50 hover:text-danger-700"
         />
       ) : null}
     </div>

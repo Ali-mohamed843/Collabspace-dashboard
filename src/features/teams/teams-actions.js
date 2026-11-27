@@ -9,6 +9,7 @@ import {
   updateTeam,
 } from '@/api/teams-api'
 import { ROUTES } from '@/app/routes'
+import { maxLength, required, validateForm } from '@/lib/validation'
 
 const TEAM_COPY = { invalid: 'Please fix the highlighted fields.' }
 
@@ -16,6 +17,13 @@ const teamBody = (form) => ({
   name: String(form.get('name') ?? '').trim(),
   description: optionalText(form.get('description')) ?? null,
 })
+
+const TEAM_RULES = {
+  name: [required('Enter a team name.'), maxLength(255, 'Keep the name under 255 characters.')],
+  description: [maxLength(1000, 'Keep the description under 1000 characters.')],
+}
+
+const TEAM_VALIDATION = { create: TEAM_RULES, update: TEAM_RULES }
 
 const TEAM_INTENTS = {
   create: (form) =>
@@ -47,6 +55,9 @@ const TEAM_INTENTS = {
 }
 
 const runIntent = (form) => {
+  const rules = TEAM_VALIDATION[form.get('intent')]
+  const invalid = rules ? validateForm(form, rules) : null
+  if (invalid) return invalid
   const intent = TEAM_INTENTS[form.get('intent')]
   return intent ? intent(form) : { ok: false, formError: 'Unknown action.', fieldErrors: {} }
 }

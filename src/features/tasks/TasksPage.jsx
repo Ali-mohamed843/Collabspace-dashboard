@@ -5,18 +5,19 @@ import { ROUTES } from '@/app/routes'
 import { useCurrentUser } from '@/app/use-current-user'
 import { Button, Card, EmptyState, FormAlert, PageHeader } from '@/components/ui'
 import { KanbanBoard } from '@/features/tasks/components/KanbanBoard'
+import { TaskFilterDrawer } from '@/features/tasks/components/TaskFilterDrawer'
 import { TaskFilters } from '@/features/tasks/components/TaskFilters'
 import { TaskFormDialog } from '@/features/tasks/components/TaskFormDialog'
 import {
+  countActiveFilters,
   getDefaultTaskFilters,
   getTaskBoard,
   getTaskFilterOptions,
   getTaskFormOptions,
 } from '@/features/tasks/tasks-selectors'
 import { useTaskMoves } from '@/features/tasks/use-task-moves'
-import { pluralize } from '@/lib/format'
 
-const CLOSED = { open: false, task: null }
+const CLOSED = { open: false, task: null, status: 'Pending' }
 
 export function TasksPage() {
   const { projects, projectId, cards, assignees } = useLoaderData()
@@ -24,6 +25,8 @@ export function TasksPage() {
   const navigate = useNavigate()
   const [filters, setFilters] = useState(getDefaultTaskFilters)
   const [dialog, setDialog] = useState(CLOSED)
+  const [filtering, setFiltering] = useState(false)
+  const [drawerKey, setDrawerKey] = useState(0)
   const query = useDeferredValue(filters.query)
   const { moves, moveTask, failed } = useTaskMoves()
   const formOptions = getTaskFormOptions()
@@ -44,27 +47,27 @@ export function TasksPage() {
     )
   }
 
+  const openCreate = (status = 'Pending') => setDialog({ open: true, task: null, status })
+
   return (
     <>
-      <PageHeader
-        title="Tasks"
-        description={pluralize(board.total, 'task')}
+      <h1 className="sr-only">Tasks</h1>
+      <TaskFilters
+        query={filters.query}
+        onQueryChange={(value) => setFilters((current) => ({ ...current, query: value }))}
+        activeCount={countActiveFilters(filters)}
+        onOpenFilters={() => {
+          setDrawerKey((current) => current + 1)
+          setFiltering(true)
+        }}
         actions={
           user.canManage ? (
-            <Button onClick={() => setDialog({ open: true, task: null })}>
+            <Button className="rounded-full px-5" onClick={() => openCreate()}>
+              Create Task
               <Plus className="size-4" aria-hidden="true" />
-              New task
             </Button>
           ) : null
         }
-      />
-      <TaskFilters
-        filters={filters}
-        options={getTaskFilterOptions()}
-        projects={projects}
-        projectId={projectId}
-        onChange={(key, value) => setFilters((current) => ({ ...current, [key]: value }))}
-        onProjectChange={(value) => navigate(ROUTES.projectBoard(value))}
       />
       {failed ? (
         <div className="mb-4">
@@ -78,7 +81,8 @@ export function TasksPage() {
             statusOptions: formOptions.status,
             canManage: user.canManage,
             onMove: moveTask,
-            onEdit: (task) => setDialog({ open: true, task }),
+            onEdit: (task) => setDialog({ open: true, task, status: task.statusValue }),
+            onAdd: user.canManage ? openCreate : null,
           }}
         />
       ) : (
@@ -90,12 +94,28 @@ export function TasksPage() {
           />
         </Card>
       )}
+      <TaskFilterDrawer
+        key={drawerKey}
+        open={filtering}
+        onClose={() => setFiltering(false)}
+        filters={filters}
+        defaults={getDefaultTaskFilters()}
+        projectId={projectId}
+        projects={projects}
+        options={getTaskFilterOptions(assignees)}
+        onApply={(nextFilters, nextProjectId) => {
+          setFilters(nextFilters)
+          setFiltering(false)
+          if (nextProjectId !== projectId) navigate(ROUTES.projectBoard(nextProjectId))
+        }}
+      />
       {user.canManage ? (
         <TaskFormDialog
-          key={dialog.task?.id ?? 'new'}
+          key={`${dialog.task?.id ?? 'new'}-${dialog.status}`}
           open={dialog.open}
           onClose={() => setDialog(CLOSED)}
           task={dialog.task}
+          defaultStatus={dialog.status}
           projectId={projectId}
           options={formOptions}
           assignees={assignees}

@@ -33,6 +33,7 @@ export function ProjectOverviewCard({ options, allValue, allSeries, className })
           labels={(series ?? allSeries).labels}
           values={(series ?? allSeries).values}
           label="Completed tasks per month"
+          valueLabel="Completed tasks"
         />
       </div>
     </Card>

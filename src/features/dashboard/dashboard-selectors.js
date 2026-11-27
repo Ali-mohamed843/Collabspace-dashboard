@@ -1,5 +1,6 @@
 import {
   isSafeExternalUrl,
+  pageItems,
   toDateKey,
   toDateTime,
   toFileRow,
@@ -14,6 +15,11 @@ const ALL_PROJECTS = 'all'
 const MY_TASKS_LIMIT = 4
 const NO_DUE_DATE = '9999-12-31'
 
+const progressOf = (count, total) => ({
+  share: total ? count / total : 0,
+  fraction: `${count}/${total}`,
+})
+
 const shareOfTotal = (count, total) =>
   `${formatPercent(total ? count / total : 0)} of ${pluralize(total, 'task')}`
 
@@ -27,6 +33,7 @@ function getStatCards({ tasks }) {
       value: tasks.pending,
       tone: 'warning',
       caption: shareOfTotal(tasks.pending, tasks.total),
+      ...progressOf(tasks.pending, tasks.total),
     },
     {
       id: 'in-progress',
@@ -34,6 +41,7 @@ function getStatCards({ tasks }) {
       value: inProgress,
       tone: 'brand',
       caption: shareOfTotal(inProgress, tasks.total),
+      ...progressOf(inProgress, tasks.total),
     },
     {
       id: 'completed',
@@ -41,6 +49,7 @@ function getStatCards({ tasks }) {
       value: tasks.completed,
       tone: 'success',
       caption: shareOfTotal(tasks.completed, tasks.total),
+      ...progressOf(tasks.completed, tasks.total),
     },
     {
       id: 'rate',
@@ -72,8 +81,8 @@ const toActiveProject = (project) => ({
   name: project.name,
   progress: {
     ratio: toRatio(project.progress),
-    completed: project.tasks_completed,
-    total: project.tasks_total,
+    completed: project.tasks_completed ?? 0,
+    total: project.tasks_total ?? 0,
   },
 })
 
@@ -118,3 +127,28 @@ export const getDashboardView = (dashboard, myTasks) => ({
   teams: dashboard.teams.items.map(toTeamRow),
   meetings: dashboard.upcoming_meetings.items.map(toMeetingRow),
 })
+
+const RECENT_FILES = 3
+
+export const readFileFilters = (searchParams) => ({
+  search: searchParams.get('search') ?? '',
+  projectId: searchParams.get('project') ?? '',
+})
+
+export function getFilesView({ files, projects, filters, user }) {
+  const rows = pageItems(files).map((file) =>
+    toFileRow(file, { canDelete: user.canManage || file.uploaded_by_id === user.id }),
+  )
+  return {
+    filters,
+    recent: rows.slice(0, RECENT_FILES),
+    files: rows,
+    projects: [
+      { value: '', label: 'All Projects' },
+      ...pageItems(projects).map((project) => ({
+        value: String(project.id),
+        label: project.name,
+      })),
+    ],
+  }
+}

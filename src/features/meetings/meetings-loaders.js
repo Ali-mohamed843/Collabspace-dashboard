@@ -2,6 +2,7 @@ import { getMeeting, listMeetings } from '@/api/meetings-api'
 import { getProjectTeams, listProjects } from '@/api/projects-api'
 import {
   getMeetingDetail,
+  getSearchableMeetings,
   getWeek,
   readMeetingFilters,
   toParticipantOptions,
@@ -17,6 +18,7 @@ export async function meetingsLoader({ request }) {
   return {
     filters,
     week: getWeek(meetings, filters.weekStart),
+    meetings: getSearchableMeetings(meetings),
     projects: toProjectOptions(projects),
   }
 }

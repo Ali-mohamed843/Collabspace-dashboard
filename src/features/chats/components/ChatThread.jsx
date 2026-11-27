@@ -10,9 +10,9 @@ export function ChatThread({ thread, formatTimestamp }) {
   const [editing, setEditing] = useState(null)
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col gap-3">
       <ChatHeader thread={thread} />
-      <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto px-4 py-4">
+      <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto px-1 py-2">
         {thread.messages.length === 0 ? (
           <p className="py-10 text-center text-sm text-gray-500">
             No messages yet. Say hello to the team.

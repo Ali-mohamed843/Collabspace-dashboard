@@ -5,13 +5,13 @@ import { CardEmptyText } from '@/features/dashboard/components/CardEmptyText'
 
 export function ActiveProjectsCard({ projects }) {
   return (
-    <Card>
+    <Card className="flex max-h-96 flex-col xl:h-0 xl:max-h-none xl:min-h-full">
       <CardHeader
         title="Active Projects"
         action={<TextLink to={ROUTES.projects}>View all</TextLink>}
       />
       {projects.length === 0 ? <CardEmptyText>No active projects.</CardEmptyText> : null}
-      <ul className="flex flex-col gap-3">
+      <ul className="-mr-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-2">
         {projects.map((project) => (
           <li key={project.id} className="rounded-control border border-gray-100 p-3">
             <div className="mb-2 flex items-center gap-2">

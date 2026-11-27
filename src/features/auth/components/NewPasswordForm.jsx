@@ -11,7 +11,7 @@ export function NewPasswordForm({ formError, serverErrors, pending, onSubmit }) 
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
       <FormAlert>{formError}</FormAlert>
       <PasswordField label="New password" autoComplete="new-password" {...field('password')} />
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button type="submit" className="w-full rounded-full" disabled={pending}>
         {pending ? 'Saving…' : 'Change password'}
       </Button>
     </form>

@@ -9,7 +9,7 @@ export function AppLayout() {
     <div className="min-h-dvh bg-canvas">
       <NavigationProgress active={state === 'loading'} />
       <TopNav />
-      <main className="mx-auto w-full max-w-app px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-app px-4 py-6 sm:px-6 lg:px-8 xl:px-16">
         <Outlet />
       </main>
     </div>

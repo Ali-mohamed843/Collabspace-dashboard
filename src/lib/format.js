@@ -15,6 +15,10 @@ const weekday = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' })
 const dayNumber = new Intl.DateTimeFormat(LOCALE, { day: 'numeric' })
 const time = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', hour12: false })
 const percent = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 })
+const precisePercent = new Intl.NumberFormat(LOCALE, {
+  style: 'percent',
+  maximumFractionDigits: 1,
+})
 const compact = new Intl.NumberFormat(LOCALE, { notation: 'compact' })
 const relative = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto', style: 'short' })
 const plural = new Intl.PluralRules(LOCALE)
@@ -38,6 +42,7 @@ export const formatWeekday = (value) => weekday.format(toDate(value))
 export const formatDayNumber = (value) => dayNumber.format(toDate(value))
 export const formatTime = (value) => time.format(toDate(value))
 export const formatPercent = (ratio) => percent.format(ratio)
+export const formatPrecisePercent = (ratio) => precisePercent.format(ratio)
 export const formatCompact = (value) => compact.format(value)
 
 export function formatRelative(value, from) {

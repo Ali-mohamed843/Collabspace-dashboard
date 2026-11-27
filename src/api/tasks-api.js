@@ -8,6 +8,7 @@ export const getKanban = (projectId) =>
 export const listTasks = (filters = {}) =>
   requestPage('/tasks', {
     query: {
+      search: filters.search,
       project_id: filters.projectId,
       status: filters.status,
       priority: filters.priority,

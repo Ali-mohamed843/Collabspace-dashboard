@@ -4,9 +4,9 @@ import { Card, CardHeader, IconButton, TextLink } from '@/components/ui'
 
 export function AskAiCard() {
   return (
-    <Card className="flex flex-col">
+    <Card className="flex min-h-0 flex-col">
       <CardHeader title="Ask AI" action={<TextLink to={ROUTES.askAi}>Open</TextLink>} />
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-control bg-brand-50 px-4 py-8 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-control bg-brand-50 px-4 py-5 text-center">
         <span className="grid size-12 place-items-center rounded-full bg-surface text-brand-500 shadow-card">
           <Sparkles className="size-6" aria-hidden="true" />
         </span>

@@ -1,11 +1,11 @@
 import { Link } from 'react-router'
 import { ArrowLeft, FolderKanban } from 'lucide-react'
 import { ROUTES } from '@/app/routes'
-import { Avatar, buttonStyles } from '@/components/ui'
+import { buttonStyles } from '@/components/ui'
 
 export function ChatHeader({ thread }) {
   return (
-    <header className="flex items-center gap-3 border-b border-gray-100 px-4 py-3">
+    <header className="flex items-center gap-3 rounded-card border border-gray-100 bg-surface px-4 py-3 shadow-card">
       <Link
         to={ROUTES.chats}
         aria-label="Back to chats"
@@ -13,10 +13,9 @@ export function ChatHeader({ thread }) {
       >
         <ArrowLeft className="size-5" aria-hidden="true" />
       </Link>
-      <Avatar user={thread.avatar} size="md" />
       <div className="min-w-0 flex-1">
-        <h2 className="truncate text-sm font-semibold text-gray-900">{thread.title}</h2>
-        <p className="truncate text-xs text-gray-500">{thread.subtitle}</p>
+        <h2 className="truncate text-lg font-medium text-gray-900">{thread.title}</h2>
+        <p className="truncate text-xs text-gray-500">Public Channel · {thread.subtitle}</p>
       </div>
       <Link
         to={ROUTES.project(thread.id)}

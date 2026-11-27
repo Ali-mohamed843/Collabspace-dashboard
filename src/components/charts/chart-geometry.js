@@ -27,10 +27,13 @@ export function buildSmoothPath(points) {
     const previous = points[index]
     const beforePrevious = points[index - 1] ?? previous
     const next = points[index + 2] ?? point
+    const low = Math.min(previous.y, point.y)
+    const high = Math.max(previous.y, point.y)
+    const clampY = (value) => Math.min(Math.max(value, low), high)
     const c1x = previous.x + (point.x - beforePrevious.x) / 6
-    const c1y = previous.y + (point.y - beforePrevious.y) / 6
+    const c1y = clampY(previous.y + (point.y - beforePrevious.y) / 6)
     const c2x = point.x - (next.x - previous.x) / 6
-    const c2y = point.y - (next.y - previous.y) / 6
+    const c2y = clampY(point.y - (next.y - previous.y) / 6)
     return `C${c1x},${c1y} ${c2x},${c2y} ${point.x},${point.y}`
   })
   return `M${first.x},${first.y} ${segments.join(' ')}`

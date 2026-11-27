@@ -1,5 +1,4 @@
 import { useLoaderData } from 'react-router'
-import { PageHeader } from '@/components/ui'
 import { ActiveProjectsCard } from '@/features/dashboard/components/ActiveProjectsCard'
 import { AskAiCard } from '@/features/dashboard/components/AskAiCard'
 import { MyTasksCard } from '@/features/dashboard/components/MyTasksCard'
@@ -14,7 +13,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Dashboard" description="Your team at a glance." />
+      <h1 className="sr-only">Dashboard</h1>
       <div className="flex flex-col gap-4">
         <StatsRow stats={dashboard.stats} />
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -22,7 +21,7 @@ export function DashboardPage() {
           <ActiveProjectsCard projects={dashboard.activeProjects} />
           <RecentFilesCard files={dashboard.recentFiles} />
         </div>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 xl:h-100 xl:grid-cols-4">
           <MyTasksCard tasks={dashboard.myTasks} />
           <TeamsCard teams={dashboard.teams} />
           <UpcomingMeetingsCard meetings={dashboard.meetings} />

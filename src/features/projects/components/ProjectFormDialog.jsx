@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import {
-  CheckboxGroup,
+  Button,
   Dialog,
+  FileDropzone,
+  FloatingField,
+  FloatingSelect,
+  FLOATING_CONTROL,
   FormAlert,
-  FormFooter,
-  SelectField,
-  TextField,
-  Textarea,
+  GuestPicker,
   useSubmitFetcher,
 } from '@/components/ui'
-import { FormSection } from '@/features/projects/components/FormSection'
+import { cx } from '@/lib/classes'
 
 const NAME_MAX = 255
+const FIELD = cx(FLOATING_CONTROL, 'h-12')
 
 export function ProjectFormDialog({ open, onClose, project, teams, options, action }) {
   const editing = Boolean(project)
@@ -24,100 +26,125 @@ export function ProjectFormDialog({ open, onClose, project, teams, options, acti
       open={open}
       onClose={onClose}
       size="lg"
-      title={editing ? 'Edit project' : 'New project'}
-      description={
-        editing
-          ? 'Changes are visible to everyone on the project.'
-          : 'Set the basics now. You can change everything later.'
-      }
+      title={editing ? 'Edit Project' : 'New Project'}
     >
-      <fetcher.Form method="post" action={action} className="flex flex-col gap-6">
+      <fetcher.Form
+        noValidate
+        method="post"
+        action={action}
+        encType="multipart/form-data"
+        className="flex flex-col gap-5"
+      >
         <input type="hidden" name="intent" value={editing ? 'update' : 'create'} />
-        {editing ? <input type="hidden" name="projectId" value={project.id} /> : null}
+        {editing ? (
+          <input type="hidden" name="projectId" value={project.id} />
+        ) : (
+          <input type="hidden" name="status" value="Pending" />
+        )}
         {teamIds.map((teamId) => (
           <input key={teamId} type="hidden" name="previousTeams" value={teamId} />
         ))}
         <FormAlert>{formError}</FormAlert>
 
-        <FormSection title="Details">
-          <TextField
-            label="Project name *"
-            name="name"
+        <div className="grid gap-4 sm:grid-cols-3">
+          <FloatingField
+            label="Project Name"
             required
-            maxLength={NAME_MAX}
-            placeholder="e.g. Customer Portal Redesign"
-            defaultValue={project?.name}
             error={fieldErrors.name}
-          />
-          <Textarea
-            label="Description"
-            name="description"
-            rows={3}
-            placeholder="What is this project about and what does done look like?"
-            defaultValue={project?.description}
-            error={fieldErrors.description}
-          />
-        </FormSection>
+            className="sm:col-span-2"
+          >
+            {(field) => (
+              <input
+                {...field}
+                name="name"
+                maxLength={NAME_MAX}
+                placeholder="Project Name"
+                defaultValue={project?.name}
+                className={FIELD}
+              />
+            )}
+          </FloatingField>
+          <FloatingField label="Priority" error={fieldErrors.priority}>
+            {(field) => (
+              <FloatingSelect
+                {...field}
+                name="priority"
+                options={options.priority}
+                defaultValue={project?.priorityValue ?? 'High'}
+              />
+            )}
+          </FloatingField>
+        </div>
 
-        <FormSection title="Schedule">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
-              label="Start date"
-              name="start_date"
-              type="date"
-              value={startDate}
-              onChange={(event) => setStartDate(event.target.value)}
-              error={fieldErrors.start_date}
+        <FloatingField label="Description" required error={fieldErrors.description}>
+          {(field) => (
+            <textarea
+              {...field}
+              name="description"
+              rows={2}
+              placeholder="What is this project about?"
+              defaultValue={project?.description}
+              className={cx(FLOATING_CONTROL, 'resize-y py-3')}
             />
-            <TextField
-              label="Deadline"
-              name="deadline"
-              type="date"
-              min={startDate || undefined}
-              defaultValue={project?.deadline ?? ''}
-              error={fieldErrors.deadline}
-            />
-          </div>
-        </FormSection>
-
-        <FormSection title="Priority & status">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField
-              label="Priority"
-              name="priority"
-              options={options.priority}
-              defaultValue={project?.priorityValue ?? 'Medium'}
-              error={fieldErrors.priority}
-            />
-            <SelectField
-              label="Status"
-              name="status"
-              options={options.status}
-              defaultValue={project?.statusValue ?? 'Pending'}
-              error={fieldErrors.status}
-            />
-          </div>
-        </FormSection>
+          )}
+        </FloatingField>
 
         {teams.length > 0 ? (
-          <FormSection title="Teams">
-            <CheckboxGroup
-              legend="Assign teams"
-              name="teams"
-              people={teams}
-              defaultValues={teamIds}
-              hint="Members of the selected teams can see and work on this project."
-              error={fieldErrors.teams}
-            />
-          </FormSection>
+          <GuestPicker
+            label="Add Teams"
+            name="teams"
+            people={teams}
+            defaultValues={teamIds}
+            placeholder="@Team name"
+            error={fieldErrors.teams}
+          />
         ) : null}
 
-        <FormFooter
-          pending={pending}
-          submitLabel={editing ? 'Save changes' : 'Create project'}
-          pendingLabel={editing ? 'Saving…' : 'Creating…'}
-          onCancel={onClose}
-        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FloatingField label="Start Date" required error={fieldErrors.start_date}>
+            {(field) => (
+              <input
+                {...field}
+                type="date"
+                name="start_date"
+                value={startDate}
+                onChange={(event) => setStartDate(event.target.value)}
+                className={FIELD}
+              />
+            )}
+          </FloatingField>
+          <FloatingField label="End Date" required error={fieldErrors.deadline}>
+            {(field) => (
+              <input
+                {...field}
+                type="date"
+                name="deadline"
+                min={startDate || undefined}
+                defaultValue={project?.deadline ?? ''}
+                className={FIELD}
+              />
+            )}
+          </FloatingField>
+        </div>
+
+        {editing ? (
+          <FloatingField label="Status" error={fieldErrors.status}>
+            {(field) => (
+              <FloatingSelect
+                {...field}
+                name="status"
+                options={options.status}
+                defaultValue={project.statusValue ?? 'Pending'}
+              />
+            )}
+          </FloatingField>
+        ) : (
+          <FileDropzone label="Add Project Files" name="files" />
+        )}
+
+        <Button type="submit" disabled={pending} className="h-11 w-full rounded-full">
+          {pending ? (editing ? 'Saving…' : 'Adding…') : editing ? 'Save Changes' : 'Add Project'}
+        </Button>
       </fetcher.Form>
     </Dialog>
   )

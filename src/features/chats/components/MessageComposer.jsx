@@ -18,9 +18,9 @@ export function MessageComposer({ replyTo, onCancelReply }) {
   const canSend = (text.trim().length > 0 || fileName !== '') && !pending
 
   return (
-    <div className="border-t border-gray-100">
+    <div>
       {replyTo ? (
-        <div className="flex items-center gap-2 bg-gray-50 px-4 py-2 text-xs text-gray-600">
+        <div className="mb-2 flex items-center gap-2 rounded-control bg-surface px-4 py-2 text-xs text-gray-600 shadow-card">
           <span className="min-w-0 flex-1 truncate">
             Replying to <span className="font-medium">{replyTo.author.name}</span>: {replyTo.text}
           </span>
@@ -28,7 +28,7 @@ export function MessageComposer({ replyTo, onCancelReply }) {
         </div>
       ) : null}
       {formError ? (
-        <div className="px-3 pt-3">
+        <div className="mb-2">
           <FormAlert>{formError}</FormAlert>
         </div>
       ) : null}
@@ -36,7 +36,7 @@ export function MessageComposer({ replyTo, onCancelReply }) {
         ref={formRef}
         method="post"
         encType="multipart/form-data"
-        className="flex items-center gap-2 p-3"
+        className="flex items-center gap-3"
       >
         <input type="hidden" name="intent" value="send" />
         {replyTo ? <input type="hidden" name="parentId" value={replyTo.id} /> : null}
@@ -49,29 +49,31 @@ export function MessageComposer({ replyTo, onCancelReply }) {
           aria-hidden="true"
           onChange={(event) => setFileName(event.target.files?.[0]?.name ?? '')}
         />
-        <IconButton
-          label={fileName ? `Attached ${fileName}. Choose another file` : 'Attach a file'}
-          icon={Paperclip}
-          onClick={() => fileRef.current?.click()}
-          className={fileName ? 'text-brand-600' : undefined}
-        />
-        <label className="flex-1">
-          <span className="sr-only">Message</span>
-          <input
-            name="message"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder={fileName ? `Add a note to ${fileName}` : 'Write a message'}
-            autoComplete="off"
-            maxLength={5000}
-            className="h-10 w-full rounded-control border border-gray-200 bg-surface px-3 text-sm placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
+        <div className="flex h-12 flex-1 items-center gap-1 rounded-card border border-gray-100 bg-surface pr-1.5 pl-4 shadow-card focus-within:border-brand-300 focus-within:ring-4 focus-within:ring-brand-100">
+          <label className="flex-1">
+            <span className="sr-only">Message</span>
+            <input
+              name="message"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              placeholder={fileName ? `Add a note to ${fileName}` : 'Write a message'}
+              autoComplete="off"
+              maxLength={5000}
+              className="h-10 w-full bg-transparent text-sm placeholder:text-gray-500 focus:outline-none"
+            />
+          </label>
+          <IconButton
+            label={fileName ? `Attached ${fileName}. Choose another file` : 'Attach a file'}
+            icon={Paperclip}
+            onClick={() => fileRef.current?.click()}
+            className={fileName ? 'text-brand-600' : undefined}
           />
-        </label>
+        </div>
         <button
           type="submit"
           aria-label="Send message"
           disabled={!canSend}
-          className="grid size-10 place-items-center rounded-control bg-brand-500 text-white transition-colors hover:bg-brand-600 disabled:opacity-50"
+          className="grid size-12 shrink-0 place-items-center rounded-card bg-brand-500 text-white transition-colors hover:bg-brand-600 disabled:opacity-50"
         >
           <Send className="size-4" aria-hidden="true" />
         </button>
