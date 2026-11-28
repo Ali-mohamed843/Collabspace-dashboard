@@ -60,7 +60,7 @@ export function LineChart({
             <stop offset="100%" stopColor={color} stopOpacity="0" />
           </linearGradient>
         </defs>
-        <g className="fill-gray-400 text-2xs">
+        <g className="fill-gray-400 text-xl sm:text-xs lg:text-2xs">
           {ticks.map((tick) => {
             const y = HEIGHT - (tick / max) * HEIGHT
             return (

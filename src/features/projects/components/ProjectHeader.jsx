@@ -9,18 +9,18 @@ const dateOrDash = (value) => (value ? formatShortDate(value) : '—')
 export function ProjectHeader({ project, canManage, canDelete, onEdit }) {
   return (
     <header className="mb-4 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-1 text-sm text-gray-500">
+      <div className="w-full min-w-0 sm:w-auto">
+        <nav aria-label="Breadcrumb" className="mb-3 flex min-w-0 items-center gap-1 text-sm text-gray-500">
           <Link to={ROUTES.projects} className="hover:text-gray-800">
             Projects
           </Link>
           <ChevronRight className="size-4" aria-hidden="true" />
-          <span aria-current="page" className="text-gray-900">
+          <span aria-current="page" className="truncate text-gray-900">
             {project.name}
           </span>
         </nav>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-semibold text-gray-900">{project.name}</h1>
+          <h1 className="text-2xl font-semibold break-words text-gray-900 sm:text-3xl">{project.name}</h1>
           <Badge tone="success">{formatPrecisePercent(project.progress.ratio)} Completed</Badge>
           {project.isOverdue ? <Badge tone="danger">Past deadline</Badge> : null}
         </div>

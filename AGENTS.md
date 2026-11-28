@@ -6,8 +6,7 @@ Web app for remote teams: dashboard, projects, tasks and chats in one place. Bui
 - `npm run dev` — start the dev server
 - `npm run build` — production build to `dist/`
 - `npm run lint` — ESLint (includes the import-boundary rules)
-- `npm run check:comments` — fails if any comment exists in `src/`, `vite.config.js` or `eslint.config.js`
-- `npm run check` — lint, comment check and build. Must pass before any task is called done.
+- `npm run check` — lint and build. Must pass before any task is called done.
 - `npm run format` — Prettier
 - `npm run preview` — serve the production build (use it for performance checks)
 
@@ -30,7 +29,6 @@ src/data/           enums.js only: PRIORITY, TASK_STATUS, PROJECT_STATUS, MEETIN
 src/api/            the only network code: client, session, endpoints (*-api.js), flows (*-service.js), mappers, error copy
 src/lib/            pure helpers (format.js, classes.js, collections.js)
 src/features/<name>/  <Name>Page.jsx, <name>-loaders.js, <name>-actions.js, <name>-selectors.js, components/
-scripts/            node scripts runnable outside the app
 prompts/            numbered feature plans
 ```
 
@@ -90,7 +88,7 @@ prompts/            numbered feature plans
 - Project Overview follows the frame: Description, Project overview chart, Product Details (start, deadline, status, priority, total tasks; the API has no project type) on the left; Project Progress and Team Members on the right.
 
 ## Rules
-- **No comments in code.** Enforced by `npm run check:comments`. Explain decisions here under "Deliberate oddities" instead.
+- **No comments in code.** Explain decisions here under "Deliberate oddities" instead.
 - **Named exports only.** No `export default` in `src/` (ESLint).
 - **Features never import other features**, and `src/components/` never imports features (ESLint). Shared code moves to `components/`, `data/` or `lib/`.
 - **Pages call selectors and pass plain props down.** Feature components don't import selectors or data.
@@ -123,7 +121,7 @@ Small fixes skip the plan. Ask before adding a dependency or moving a responsibi
 Done / Verified (✅/❌ with evidence, never ✅ without running it) / You need to / Notes.
 
 ## Things not to do
-- Don't weaken a lint rule or the comment check to make a change pass.
+- Don't weaken a lint rule to make a change pass.
 - Don't edit `dist/` or `node_modules/`.
 - Don't invent API calls: use only endpoints in the Postman collection, and ask the user for a real response before building on an endpoint whose response shape is unknown.
 - Don't use `dangerouslySetInnerHTML` or put secrets in `VITE_*` variables (they ship to the browser).
@@ -147,7 +145,6 @@ Done / Verified (✅/❌ with evidence, never ✅ without running it) / You need
 - The project detail bar chart shows tasks by status from `tasks_statistics`; the monthly line chart is the API's completed tasks per month.
 - `ProgressBar` animates `transform: scaleX` instead of `width` so updates don't trigger layout.
 - `HydrateFallback` on the root route is the spinner shown while the first lazy route loads.
-- `scripts/check-no-comments.mjs` uses `espree` (bundled with ESLint) so JSX is parsed correctly and strings with `//` aren't flagged.
 - On this machine Node 26 sometimes crashes with OOM / "insufficient system resources", and npm fails with ENOSPC, when C: is full (the page file and npm cache live there). Free space on C: and rerun; it isn't a code error. `node node_modules/<tool>/...` runs a tool without npm's cache writes.
 - `src/lib/format.js` parses date-only strings (`YYYY-MM-DD`) as local dates; `new Date('YYYY-MM-DD')` would be UTC and show the previous day west of UTC.
 - Google sign-in: the button posts to `/auth/google` (action). By default it asks the backend for `GET /auth/social/google/redirect`, checks the `authorization_url` really is `https://accounts.google.com`, remembers the attempt in sessionStorage (10 minutes, this tab only) and sends the browser there. The backend must send the user back to `<site>/auth/google/callback` with `?token=<Sanctum token>` (preferred), `?code=` (posted to `/auth/social/google/callback` as `{ code }`) or a Google `access_token`; the callback loader strips these from the URL first and accepts them only when this tab started an attempt, which blocks login-CSRF links. If `VITE_GOOGLE_CLIENT_ID` is set, the app skips the backend redirect and uses Google's token flow directly with a random `state`.

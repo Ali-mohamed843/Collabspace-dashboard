@@ -16,12 +16,12 @@ export function DashboardPage() {
       <h1 className="sr-only">Dashboard</h1>
       <div className="flex flex-col gap-4">
         <StatsRow stats={dashboard.stats} />
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           <ProjectOverviewCard className="md:col-span-2" {...dashboard.overview} />
           <ActiveProjectsCard projects={dashboard.activeProjects} />
           <RecentFilesCard files={dashboard.recentFiles} />
         </div>
-        <div className="grid gap-4 md:grid-cols-2 xl:h-100 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:h-100 xl:grid-cols-4">
           <MyTasksCard tasks={dashboard.myTasks} />
           <TeamsCard teams={dashboard.teams} />
           <UpcomingMeetingsCard meetings={dashboard.meetings} />

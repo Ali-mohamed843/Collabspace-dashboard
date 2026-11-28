@@ -1,8 +1,9 @@
 import { Link, useNavigate } from 'react-router'
-import { ClipboardList, FileText, Pencil } from 'lucide-react'
+import { ClipboardList, FileText } from 'lucide-react'
 import { ROUTES } from '@/app/routes'
-import { AvatarStack, ConfirmAction, IconButton } from '@/components/ui'
+import { AvatarStack } from '@/components/ui'
 import { SOFT_TONES, TEXT_TONES } from '@/components/ui/tones'
+import { ProjectRowActions } from '@/features/projects/components/ProjectRowActions'
 import { cx } from '@/lib/classes'
 import { pluralize } from '@/lib/format'
 
@@ -88,22 +89,7 @@ export function ProjectsTable({ rows, canManage, canDelete, onEdit }) {
               </td>
               {canManage ? (
                 <td className={cx(CELL, 'px-2 group-hover:bg-gray-50')}>
-                  <div className="flex justify-end">
-                    <IconButton
-                      label={`Edit ${row.name}`}
-                      icon={Pencil}
-                      onClick={() => onEdit(row)}
-                    />
-                    {canDelete ? (
-                      <ConfirmAction
-                        label={`Delete ${row.name}`}
-                        title="Delete project?"
-                        description={`"${row.name}" and all its tasks, meetings, messages and files will be deleted. This can't be undone.`}
-                        action={ROUTES.projects}
-                        fields={{ intent: 'delete', projectId: row.id }}
-                      />
-                    ) : null}
-                  </div>
+                  <ProjectRowActions project={row} canDelete={canDelete} onEdit={onEdit} />
                 </td>
               ) : null}
             </tr>

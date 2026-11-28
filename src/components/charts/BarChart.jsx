@@ -39,7 +39,7 @@ export function BarChart({ items, label, valueLabel }) {
         viewBox={`0 0 ${WIDTH} ${TOTAL_HEIGHT}`}
         className="h-auto w-full overflow-visible"
       >
-        <g className="fill-gray-400 text-2xs">
+        <g className="fill-gray-400 text-xl sm:text-xs lg:text-2xs">
           {ticks.map((tick) => {
             const y = HEIGHT - (tick / max) * HEIGHT
             return (
@@ -90,7 +90,7 @@ export function BarChart({ items, label, valueLabel }) {
                 x={center}
                 y={TOTAL_HEIGHT - 4}
                 textAnchor="middle"
-                className="fill-gray-500 text-2xs"
+                className="fill-gray-500 text-xl sm:text-xs lg:text-2xs"
               >
                 {item.label}
               </text>

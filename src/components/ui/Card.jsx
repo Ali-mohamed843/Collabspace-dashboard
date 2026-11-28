@@ -17,7 +17,7 @@ export function Card({ as: Element = 'section', padded = true, className, childr
 
 export function CardHeader({ title, action, className }) {
   return (
-    <header className={cx('mb-4 flex items-center justify-between gap-3', className)}>
+    <header className={cx('mb-4 flex flex-wrap items-center justify-between gap-3', className)}>
       <h2 className="text-base font-semibold text-gray-900">{title}</h2>
       {action}
     </header>

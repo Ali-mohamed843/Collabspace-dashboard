@@ -4,6 +4,7 @@ import { FolderSearch, Plus } from 'lucide-react'
 import { ROUTES } from '@/app/routes'
 import { useCurrentUser } from '@/app/use-current-user'
 import { Button, Card, EmptyState, PageHeader, Pagination } from '@/components/ui'
+import { ProjectCardList } from '@/features/projects/components/ProjectCardList'
 import { ProjectFilters } from '@/features/projects/components/ProjectFilters'
 import { ProjectFormDialog } from '@/features/projects/components/ProjectFormDialog'
 import { ProjectsTable } from '@/features/projects/components/ProjectsTable'
@@ -54,12 +55,24 @@ export function ProjectsPage() {
         onChange={updateParam}
       />
       {rows.length > 0 ? (
-        <ProjectsTable
-          rows={rows}
-          canManage={canManage}
-          canDelete={isAdmin}
-          onEdit={(project) => setDialog({ open: true, project })}
-        />
+        <>
+          <div className="md:hidden">
+            <ProjectCardList
+              rows={rows}
+              canManage={canManage}
+              canDelete={isAdmin}
+              onEdit={(project) => setDialog({ open: true, project })}
+            />
+          </div>
+          <div className="hidden md:block">
+            <ProjectsTable
+              rows={rows}
+              canManage={canManage}
+              canDelete={isAdmin}
+              onEdit={(project) => setDialog({ open: true, project })}
+            />
+          </div>
+        </>
       ) : (
         <Card>
           <EmptyState
